@@ -1,0 +1,7 @@
+// Headless driver: terrain dumps, simulation smoke tests.
+import {
+  "azhzx/mk48/common" @com,
+  "azhzx/mk48/sim",
+}
+
+pkgtype(kind: "executable")

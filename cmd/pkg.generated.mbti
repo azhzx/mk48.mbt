@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "azhzx/mk48/cmd"
+
+// Values
+pub fn run_demo() -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
