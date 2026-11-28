@@ -1,0 +1,6 @@
+// Web frontend package for WASM deployment
+import {
+  "azhzx/mk48/common" @com,
+  "azhzx/mk48/sim",
+  "azhzx/mk48/client",
+}
