@@ -264,6 +264,18 @@ triggered, or when it runs out of lifetime (`remove()` → `onContactLost()` →
 | 16 of 26 audio clips never used (`aa`, `sonar0-3`, `dive`, `surface`, `horn`, `alarm_*`, `jet`, `aircraft`, `ocean`) | still unused — those events are not simulated |
 | "keel sampling" was claimed but only OBB-vs-OBB is implemented | corrected here |
 
+### Touch controls (mobile)
+Pointer-coarse devices get a floating joystick and a fire button; the joystick is a
+*virtual mouse*: dragging moves the aim point around the ship, so speed mapping, turret
+aiming and firing all keep using the desktop code path.
+
+- drag on the left half: joystick appears at the touch point; the offset is mapped onto the
+  throttle range (0.55..1.0 ship lengths) so half a drag is half speed, and the drag angle
+  sets the heading (screen up = north)
+- quick tap without dragging: fire; right half or the FIRE button: hold to fire
+- +/- buttons for zoom; the HUD switches to a compact layout (smaller leaderboard, chat at
+  the top left, minimap and buttons above the thumb zone, status line drops position/fps)
+
 ## Known simplifications (audit)
 These still differ from mk48.io and are the honest gap list:
 

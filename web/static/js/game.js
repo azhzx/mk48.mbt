@@ -103,6 +103,21 @@ function withinAzimuth(turret, curr) {
   return true;
 }
 
+const STICK_RADIUS = 70;   // px of drag that corresponds to full speed
+
+// Screen drag -> world offset of the virtual cursor around the ship.
+// Full deflection puts the cursor at one ship length, which is full throttle.
+function stickAimFor(p, dx, dy, radius, lastDir) {
+  const len = Math.max(12, p.data.length || 30);
+  const d = Math.hypot(dx, dy);
+  const mag = Math.min(1, d / radius);
+  // dead centre keeps the last heading so the ship does not snap around
+  const ang = d > 3 ? Math.atan2(-dy, dx) : (lastDir === undefined ? p.direction : lastDir);
+  // cursor distance maps 0.55*len .. len, which is the throttle range of the original
+  const dist = 0.55 * len + mag * 0.45 * len;
+  return { aim: [Math.cos(ang) * dist, Math.sin(ang) * dist], dir: ang };
+}
+
 const MAX_BOAT_LEVEL = 15;
 // Terrain::max_world_radius() = SIZE/2 * SCALE = 512 * 25 m of world radius
 const WORLD_RADIUS = 12800;
@@ -288,6 +303,7 @@ class Game {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.setupInput();
+    this.setupTouch();
     document.getElementById('play-btn').onclick = () => this.start();
     if (location.search.indexOf('play') >= 0) {
       document.getElementById('name-input').value = 'Player';
@@ -333,6 +349,11 @@ class Game {
         // hold fire (works both interactively and in the offline simulation)
         this.input.space = true;
       }
+      const stickParam = new URLSearchParams(location.search).get('stick');
+      if (stickParam) {
+        const [sx, sy] = stickParam.split(',').map(Number);
+        if (Number.isFinite(sx) && Number.isFinite(sy)) this.debugStick = [sx, sy];
+      }
       if (location.search.indexOf('submerge') >= 0 && this.player) this.player.submerge = true;
       const throttleFor = parseFloat(new URLSearchParams(location.search).get('throttleFor') || '0');
       const simSecs = parseFloat(new URLSearchParams(location.search).get('simulate') || '0');
@@ -368,6 +389,7 @@ class Game {
           ' alt=' + (this.player ? this.player.altitude.toFixed(1) : 'n/a') +
           ' hp=' + (this.player ? this.player.hp.toFixed(2) : 'n/a') +
           ' vel=' + (this.player ? this.player.velSpeed.toFixed(2) : 'n/a') +
+          ' dir=' + (this.player ? (this.player.direction * 180 / Math.PI).toFixed(0) : 'n/a') +
           ' anims=' + this.animations.length + ' onLand=' + onLand +
           ' spawnFallbacks=' + (this._spawnFallbacks || 0) + '/' + (this._spawnCalls || 0) +
           ' lastDeath=' + (this.lastDeathMsg || 'none') +
@@ -467,6 +489,127 @@ class Game {
   // camera.rs Mk48Camera::zoom
   zoomBy(factor) {
     this.zoomInput = clamp(this.zoomInput * factor, ZOOM_MIN, ZOOM_MAX);
+  }
+
+  // Touch controls: a floating joystick on the left half simulates "hold LMB with the
+  // cursor N pixels from the ship"; a tap fires; the right half and the FIRE button
+  // hold fire. Everything funnels through the same input state as the mouse.
+  setupTouch() {
+    const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const forced = location.search.indexOf('touch') >= 0;
+    this.isTouch = isCoarse || ('ontouchstart' in window) || forced;
+    if (!this.isTouch) return;
+    document.body.classList.add('touch');
+
+    const joy = document.getElementById('joystick');
+    const knob = document.getElementById('joystick-knob');
+    const fireBtn = document.getElementById('fire-btn');
+    const RADIUS = 70;            // px, full deflection
+    let stickId = null, origin = [0, 0], startedAt = 0, fireId = null;
+
+    const uiTarget = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'BUTTON' ||
+      (el.closest && el.closest('#menu, #chat-container, #armaments, #ship-menu, #upgrade, #zoom-buttons, #fire-btn, .ship-option')));
+
+    const setAim = (dx, dy) => {
+      const p = this.player;
+      if (!p) return;
+      const r = stickAimFor(p, dx, dy, RADIUS, this.stickDir);
+      this.stickAim = r.aim;
+      this.stickDir = r.dir;
+      this.holding = true;
+    };
+
+    const startStick = (t) => {
+      stickId = t.identifier;
+      origin = [t.clientX, t.clientY];
+      startedAt = performance.now();
+      this.dragDistance = 0;
+      joy.style.left = t.clientX + 'px';
+      joy.style.top = t.clientY + 'px';
+      joy.classList.add('active');
+      knob.style.transform = 'translate(0px, 0px)';
+      this.stickAim = [0, 0];
+      this.holding = true;
+    };
+
+    const moveStick = (t) => {
+      let dx = t.clientX - origin[0], dy = t.clientY - origin[1];
+      const d = Math.hypot(dx, dy);
+      if (d > RADIUS) { dx = dx / d * RADIUS; dy = dy / d * RADIUS; }
+      this.dragDistance = Math.max(this.dragDistance || 0, d);
+      knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      setAim(dx, dy);
+    };
+
+    const endStick = () => {
+      joy.classList.remove('active');
+      this.stickAim = null;
+      this.holding = false;
+      // a quick tap without dragging fires, like a mouse click
+      if (performance.now() - startedAt < 220 && (this.dragDistance || 0) < 14) this.fire();
+      stickId = null;
+    };
+
+    window.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) {
+        if (uiTarget(t.target)) continue;
+        if (this.state !== 'playing') continue;
+        if (t.clientX > window.innerWidth * 0.5 && fireId === null) {
+          fireId = t.identifier;
+          fireBtn.classList.add('held');
+          this.fireHeld = true;
+          this.fire();
+        } else if (stickId === null) {
+          startStick(t);
+        }
+      }
+      if (stickId !== null || fireId !== null) e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === stickId) { moveStick(t); e.preventDefault(); }
+      }
+    }, { passive: false });
+
+    const onEnd = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === stickId) endStick();
+        if (t.identifier === fireId) {
+          fireId = null;
+          this.fireHeld = false;
+          fireBtn.classList.remove('held');
+        }
+      }
+    };
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
+
+    // hold-to-fire button
+    fireBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      this.fireHeld = true;
+      fireBtn.classList.add('held');
+      this.fire();
+    }, { passive: false });
+    const stopFire = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      this.fireHeld = false;
+      fireBtn.classList.remove('held');
+    };
+    fireBtn.addEventListener('touchend', stopFire);
+    fireBtn.addEventListener('touchcancel', stopFire);
+
+    // zoom buttons
+    const zin = document.getElementById('zoom-in');
+    const zout = document.getElementById('zoom-out');
+    if (zin) zin.addEventListener('touchstart', (e) => { e.preventDefault(); this.zoomBy(ZOOM_SPEED); }, { passive: false });
+    if (zout) zout.addEventListener('touchstart', (e) => { e.preventDefault(); this.zoomBy(1 / ZOOM_SPEED); }, { passive: false });
+
+    // stop iOS from panning/zooming the page while playing
+    document.addEventListener('touchmove', (e) => {
+      if (this.state === 'playing' && !uiTarget(e.target)) e.preventDefault();
+    }, { passive: false });
   }
 
   // common/entity_type.mbt can_spawn_as()/can_upgrade_to(), filtered to boats.
@@ -613,6 +756,9 @@ class Game {
     if (this.audio) this.audio.resume();
     document.body.classList.add('playing');
     this.state = 'playing';
+    this.stickAim = null;
+    this.holding = false;
+    this.fireHeld = false;
     const reasonEl = document.getElementById('death-reason');
     if (reasonEl) reasonEl.textContent = '';
     if (!this.worldSpawned) {
@@ -931,6 +1077,13 @@ class Game {
     if (this.debugAim && this.player) {
       return [this.player.pos[0] + this.debugAim[0], this.player.pos[1] + this.debugAim[1]];
     }
+    if (this.debugStick && this.player) {
+      const r = stickAimFor(this.player, this.debugStick[0], this.debugStick[1], STICK_RADIUS);
+      return [this.player.pos[0] + r.aim[0], this.player.pos[1] + r.aim[1]];
+    }
+    if (this.stickAim && this.player) {
+      return [this.player.pos[0] + this.stickAim[0], this.player.pos[1] + this.stickAim[1]];
+    }
     if (!this.input.mouse) return null;
     const r = this.renderer;
     const zoom = r.aspect > 1 ? this.interpolatedZoom * r.aspect : this.interpolatedZoom;
@@ -963,7 +1116,7 @@ class Game {
       }
 
       // hold-to-move: speed is proportional to the cursor distance from the ship
-      if (this.holding && mouse) {
+      if ((this.holding || this.debugStick) && mouse) {
         targetDir = Math.atan2(mouse[1] - p.pos[1], mouse[0] - p.pos[0]);
         const dist = Math.hypot(mouse[0] - p.pos[0], mouse[1] - p.pos[1]);
         // map_ranges(dist, radii() = 0.55*length .. length, 0 .. maxSpeed, clamp)
@@ -972,7 +1125,7 @@ class Game {
       }
 
       // space / E hold = keep firing (reload gates the rate)
-      if (this.input.space) this.fire();
+      if (this.input.space || this.fireHeld) this.fire();
 
       this.applyGuidance(p, targetDir, targetVel, dt);
       this.doKinematics(p, dt);
@@ -2236,6 +2389,16 @@ class Game {
     }
   }
 
+  // debug: show the layout metrics in the status line (?debuginfo=1)
+  debugInfoSuffix() {
+    if (location.search.indexOf('debuginfo') < 0) return '';
+    const c = document.getElementById('game-canvas');
+    return ' | win=' + window.innerWidth + 'x' + window.innerHeight +
+           ' dpr=' + (window.devicePixelRatio || 1) +
+           ' canvas=' + c.width + 'x' + c.height +
+           ' touch=' + (this.isTouch ? 1 : 0);
+  }
+
   // status_overlay.rs — label, speed in knots, bearing, cardinal, position, fps
   updateStatusLine() {
     const p = this.player;
@@ -2244,9 +2407,11 @@ class Game {
     const knots = (p.velSpeed * KNOTS_SCALE).toFixed(1).padStart(5, '\u00A0');
     const bearing = String(toBearing(p.direction)).padStart(3, '\u00A0');
     const pos = fmtPosition(p.pos[0], p.pos[1]);
-    document.getElementById('status-line').textContent =
-      label + ' ' + knots + 'kn ' + bearing + '° [' + toCardinal(p.direction) + '] ' + pos +
-      ' ' + this.fps.toFixed(1).padStart(5, '\u00A0') + ' fps';
+    // phones get the compact form: no cardinal, position or fps
+    document.getElementById('status-line').textContent = this.isTouch && !this.debugInfoSuffix()
+      ? label + ' ' + knots + 'kn ' + bearing + '°'
+      : label + ' ' + knots + 'kn ' + bearing + '° [' + toCardinal(p.direction) + '] ' + pos +
+        ' ' + this.fps.toFixed(1).padStart(5, '\u00A0') + ' fps' + this.debugInfoSuffix();
   }
 
   // status_overlay.rs — one button per armament group, with a sprite icon and ready/total
@@ -2412,6 +2577,7 @@ class Game {
 }
 
 const game = new Game();
+window.game = game;   // handy for debugging and for the CDP-driven mobile tests
 game.init().then(() => console.log('mk48.io client ready'))
   .catch(e => {
     console.error('init failed', String((e && e.stack) || e).replace(/\n/g, ' | '));
