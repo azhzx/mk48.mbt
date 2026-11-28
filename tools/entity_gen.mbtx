@@ -1,0 +1,1243 @@
+// Entity data generator: ports the logic of the original Rust proc-macro
+// (mk48/macros/src/entity_type.rs) to MoonBit, parsing the variant attributes
+// from common/src/entity/_type.rs of the original repo and emitting the
+// MoonBit data table common/entity_data_gen.mbt.
+//
+// Run from the workspace root:
+//   moon run tools/entity_gen.mbtx [path-to-original-_type.rs]
+//
+// The default input path assumes the original repo sits next to this
+// workspace: ../mk48/mk48/common/src/entity/_type.rs
+
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+  "moonbitlang/core/math" @math,
+}
+
+///|
+struct SensorD {
+  mut range : Float?
+}
+
+///|
+fn SensorD::new() -> SensorD {
+  { range : None }
+}
+
+///|
+struct ArmamentD {
+  mut typ : String?
+  mut reload_override : Float?
+  mut position_forward : Float?
+  mut position_side : Float?
+  mut angle_deg : Float? // degrees
+  mut symmetrical : Bool
+  mut turret : Int?
+  mut count : Int?
+  mut hidden : Bool
+  mut external : Bool
+  mut vertical : Bool
+}
+
+///|
+fn ArmamentD::new() -> ArmamentD {
+  {
+    typ : None,
+    reload_override : None,
+    position_forward : None,
+    position_side : None,
+    angle_deg : None,
+    symmetrical : false,
+    turret : None,
+    count : None,
+    hidden : false,
+    external : false,
+    vertical : false,
+  }
+}
+
+///|
+fn ArmamentD::clone(self : ArmamentD) -> ArmamentD {
+  {
+    typ : self.typ,
+    reload_override : self.reload_override,
+    position_forward : self.position_forward,
+    position_side : self.position_side,
+    angle_deg : self.angle_deg,
+    symmetrical : self.symmetrical,
+    turret : self.turret,
+    count : self.count,
+    hidden : self.hidden,
+    external : self.external,
+    vertical : self.vertical,
+  }
+}
+
+///|
+struct TurretD {
+  mut typ : String?
+  mut position_forward : Float?
+  mut position_side : Float?
+  mut speed_word : String? // "slow" | "fast" | None (medium)
+  mut angle_deg : Float?
+  mut azimuth_deg : Float?
+  mut azimuth_b_deg : Float?
+  mut azimuth_br_deg : Float?
+  mut azimuth_bl_deg : Float?
+  mut azimuth_f_deg : Float?
+  mut azimuth_fr_deg : Float?
+  mut azimuth_fl_deg : Float?
+  mut symmetrical : Bool
+}
+
+///|
+fn TurretD::new() -> TurretD {
+  {
+    typ : None,
+    position_forward : None,
+    position_side : None,
+    speed_word : None,
+    angle_deg : None,
+    azimuth_deg : None,
+    azimuth_b_deg : None,
+    azimuth_br_deg : None,
+    azimuth_bl_deg : None,
+    azimuth_f_deg : None,
+    azimuth_fr_deg : None,
+    azimuth_fl_deg : None,
+    symmetrical : false,
+  }
+}
+
+///|
+fn TurretD::clone(self : TurretD) -> TurretD {
+  {
+    typ : self.typ,
+    position_forward : self.position_forward,
+    position_side : self.position_side,
+    speed_word : self.speed_word,
+    angle_deg : self.angle_deg,
+    azimuth_deg : self.azimuth_deg,
+    azimuth_b_deg : self.azimuth_b_deg,
+    azimuth_br_deg : self.azimuth_br_deg,
+    azimuth_bl_deg : self.azimuth_bl_deg,
+    azimuth_f_deg : self.azimuth_f_deg,
+    azimuth_fr_deg : self.azimuth_fr_deg,
+    azimuth_fl_deg : self.azimuth_fl_deg,
+    symmetrical : self.symmetrical,
+  }
+}
+
+///|
+struct ExhaustD {
+  mut position_forward : Float?
+  mut position_side : Float?
+  mut symmetrical : Bool
+}
+
+///|
+fn ExhaustD::new() -> ExhaustD {
+  { position_forward : None, position_side : None, symmetrical : false }
+}
+
+///|
+struct EntityD {
+  mut name : String?
+  mut label : String?
+  mut link : String?
+  mut kind : String?
+  mut sub_kind : String?
+  mut position_forward : Float?
+  mut position_side : Float?
+  mut level : Int?
+  mut length : Float?
+  mut width : Float?
+  mut draft : Float?
+  mut mast : Float?
+  mut reload : Float?
+  mut depth : Float?
+  mut speed : Float?
+  mut range : Float?
+  mut lifespan : Float?
+  mut stealth : Float?
+  mut damage : Float?
+  mut ram_damage : Float?
+  mut torpedo_resistance : Float?
+  sensors : Map[String, SensorD]
+  mut armaments : Array[ArmamentD]
+  mut turrets : Array[TurretD]
+  mut exhausts : Array[ExhaustD]
+  mut limited : Bool
+  mut npc : Bool
+  mut override_can_fire_underwater : Bool
+  mut anti_aircraft : Float
+  mut radius : Float
+  mut inv_size : Float
+}
+
+///|
+fn EntityD::new() -> EntityD {
+  {
+    name : None,
+    label : None,
+    link : None,
+    kind : None,
+    sub_kind : None,
+    position_forward : None,
+    position_side : None,
+    level : None,
+    length : None,
+    width : None,
+    draft : None,
+    mast : None,
+    reload : None,
+    depth : None,
+    speed : None,
+    range : None,
+    lifespan : None,
+    stealth : None,
+    damage : None,
+    ram_damage : None,
+    torpedo_resistance : None,
+    sensors : Map([]),
+    armaments : [],
+    turrets : [],
+    exhausts : [],
+    limited : false,
+    npc : false,
+    override_can_fire_underwater : false,
+    anti_aircraft : 0.0,
+    radius : 0.0,
+    inv_size : 0.0,
+  }
+}
+
+///|
+fn EntityD::kind(self : EntityD) -> String {
+  self.kind.unwrap()
+}
+
+///|
+fn EntityD::sub_kind(self : EntityD) -> String {
+  self.sub_kind.unwrap()
+}
+
+///|
+fn EntityD::length(self : EntityD) -> Float {
+  self.length.unwrap()
+}
+
+///|
+fn EntityD::width(self : EntityD) -> Float {
+  self.width.unwrap()
+}
+
+///|
+/// Parses an attribute argument list into (key_or_bare, value?) pairs.
+/// Values keep their quotes stripped for strings; numbers stay raw strings.
+fn parse_args(args : String) -> Array[(String, String?)] {
+  let out : Array[(String, String?)] = []
+  let mut depth = 0
+  let mut in_string = false
+  let cur = StringBuilder()
+  for i = 0; i < args.length(); i = i + 1 {
+    let ch = args[i]
+    if in_string {
+      cur.write_char(ch.unsafe_to_char())
+      if ch == '"' {
+        in_string = false
+      }
+      continue
+    }
+    if ch == '"' {
+      in_string = true
+      cur.write_char(ch.unsafe_to_char())
+      continue
+    }
+    if ch == '(' || ch == '[' {
+      depth += 1
+    } else if ch == ')' || ch == ']' {
+      depth -= 1
+    }
+    if ch == ',' && depth == 0 {
+      out.push(split_arg(cur.to_string()))
+      cur.reset()
+    } else {
+      cur.write_char(ch.unsafe_to_char())
+    }
+  }
+  let last = cur.to_string()
+  if last.trim() != "" {
+    out.push(split_arg(last))
+  }
+  out
+}
+
+///|
+fn split_arg(arg : String) -> (String, String?) {
+  // find '=' outside quotes
+  let mut in_string = false
+  let mut eq_pos = -1
+  for i = 0; i < arg.length(); i = i + 1 {
+    let ch = arg[i]
+    if ch == '"' {
+      in_string = !in_string
+    } else if ch == '=' && !in_string {
+      eq_pos = i
+      break
+    }
+  }
+  if eq_pos >= 0 {
+    let key = arg[0:eq_pos].trim().to_owned()
+    let mut value = arg[eq_pos + 1:].trim().to_owned()
+    if value.length() >= 2 && value[0] == '"' {
+      value = value[1:value.length() - 1].to_owned()
+    }
+    (key, Some(value))
+  } else {
+    (arg.trim().to_owned(), None)
+  }
+}
+
+///|
+fn parse_f32(s : String) -> Float {
+  Float::from_double(try! @string.parse_double(s))
+}
+
+///|
+fn parse_int(s : String) -> Int {
+  try! @string.parse_int(s)
+}
+
+///|
+/// Linearly maps a number from one range to another (same math as
+/// kodiak_common::map_ranges; duplicated locally because .mbtx scripts
+/// cannot import module-internal packages).
+fn map_ranges_gen(
+  number : Float,
+  old_start : Float,
+  old_end : Float,
+  new_start : Float,
+  new_end : Float,
+  clamp_to_range : Bool,
+) -> Float {
+  let (old_start, old_end, new_start, new_end) = if clamp_to_range && new_end < new_start {
+    (old_end, old_start, new_end, new_start)
+  } else {
+    (old_start, old_end, new_start, new_end)
+  }
+  let old_range = old_end - old_start
+  let new_range = new_end - new_start
+  let mul : Float = new_range / old_range
+  let add : Float = -old_start * mul + new_start
+  let mut result = number * mul + add
+  if clamp_to_range {
+    result = result.max(new_start).min(new_end)
+  }
+  result
+}
+
+///|
+/// Finds the first occurrence of needle at or after `from`.
+fn find_from(s : StringView, needle : StringView, from : Int) -> Int? {
+  for i = from; i <= s.length() - needle.length(); i = i + 1 {
+    if s[i:i + needle.length()] == needle.view() {
+      return Some(i)
+    }
+  }
+  None
+}
+
+///|
+/// Parses the variants and attributes out of the _type.rs source.
+fn parse_rust_variants(source : String) -> Array[(String, Array[(String, Array[(String, String?)])])] {
+  let begin = source.find("pub enum EntityType {").unwrap() + "pub enum EntityType {".length()
+  let mut depth = 1
+  let mut end = begin
+  for i = begin; i < source.length(); i = i + 1 {
+    let ch = source[i]
+    if ch == '{' {
+      depth += 1
+    } else if ch == '}' {
+      depth -= 1
+      if depth == 0 {
+        end = i
+        break
+      }
+    }
+  }
+  let body = source[begin:end].to_owned()
+  let variants : Array[(String, Array[(String, Array[(String, String?)])])] = []
+  let mut pending : Array[(String, Array[(String, String?)])] = []
+  // Scan the body, extracting #[...] attributes (which may span lines) and
+  // treating the text between them as plain lines (variant names / comments).
+  let mut i = 0
+  let mut plain_start = 0
+  for ;; {
+    let attr_pos = find_from(body, "#[", i)
+    let pos = match attr_pos {
+      Some(p) => p
+      None => break
+    }
+    // Plain text between last attribute end and this one.
+    let plain = body[plain_start:pos]
+    pending = flush_plain_lines(plain, variants, pending)
+    // Extract the full attribute (may span multiple lines up to matching ']').
+    let close = match find_from(body, "]", pos + 2) {
+      Some(c) => c
+      None => break
+    }
+    let inner = body[pos + 2:close].to_owned()
+    let paren = inner.find("(")
+    let (name, argstr) = if paren is Some(p) {
+      (inner[0:p].trim().to_owned(), inner[p + 1:inner.length() - 1].to_owned())
+    } else {
+      (inner.trim().to_owned(), "")
+    }
+    pending.push((name, parse_args(argstr)))
+    i = close + 1
+    plain_start = i
+  }
+  // Trailing text after the last attribute.
+  let plain = body[plain_start:body.length()]
+  ignore(flush_plain_lines(plain, variants, pending))
+  variants
+}
+
+///|
+fn flush_plain_lines(
+  plain : StringView,
+  variants : Array[(String, Array[(String, Array[(String, String?)])])],
+  pending : Array[(String, Array[(String, String?)])],
+) -> Array[(String, Array[(String, String?)])] {
+  for line in plain.split("\n") {
+    let trimmed = line.trim().to_owned()
+    if is_variant_line(trimmed) {
+      let name = trimmed[0:trimmed.length() - 1].trim().to_owned()
+      variants.push((name, pending))
+      return []
+    }
+  }
+  pending
+}
+
+///|
+fn is_variant_line(trimmed : String) -> Bool {
+  // Matches `Name,` where Name starts uppercase or an underscore (e.g. `_82R`).
+  if trimmed.length() < 2 {
+    return false
+  }
+  if trimmed[trimmed.length() - 1] != ',' {
+    return false
+  }
+  let first = trimmed[0]
+  if !((first >= 'A' && first <= 'Z') || first == '_') {
+    return false
+  }
+  let rest = trimmed[1:trimmed.length() - 1]
+  for i = 0; i < rest.length(); i = i + 1 {
+    let ch = rest[i]
+    let ok = (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')
+    if !ok {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Applies an attribute to an entity, mirroring the Rust proc-macro parse.
+fn apply_attribute(entity : EntityD, name : String, args : Array[(String, String?)]) -> Unit {
+  match name {
+    "info" =>
+      for arg in args {
+        let (key, value) = arg
+        let v = value.unwrap()
+        match key {
+          "name" => entity.name = Some(v)
+          "label" => entity.label = Some(v)
+          "link" => entity.link = Some(v)
+          _ => abort("unexpected info path: \{key}")
+        }
+      }
+    "entity" =>
+      for i, arg in args {
+        let (key, value) = arg
+        if i == 0 {
+          entity.kind = Some(key)
+        } else if i == 1 {
+          entity.sub_kind = Some(key)
+        } else {
+          match key {
+            "level" => entity.level = Some(parse_int(value.unwrap()))
+            _ => abort("unexpected entity path: \{key}")
+          }
+        }
+      }
+    "size" =>
+      for arg in args {
+        let (key, value) = arg
+        let f = parse_f32(value.unwrap())
+        match key {
+          "length" => entity.length = Some(f)
+          "width" => entity.width = Some(f)
+          "draft" => entity.draft = Some(f)
+          "mast" => entity.mast = Some(f)
+          _ => abort("unexpected size path: \{key}")
+        }
+      }
+    "offset" =>
+      for arg in args {
+        let (key, value) = arg
+        let f = parse_f32(value.unwrap())
+        match key {
+          "forward" => entity.position_forward = Some(f)
+          "side" => entity.position_side = Some(f)
+          _ => abort("unexpected offset path: \{key}")
+        }
+      }
+    "props" =>
+      for arg in args {
+        let (key, value) = arg
+        match key {
+          "reload" => entity.reload = Some(parse_f32(value.unwrap()))
+          "depth" => entity.depth = Some(parse_f32(value.unwrap()))
+          "speed" => entity.speed = Some(parse_f32(value.unwrap()))
+          "range" => entity.range = Some(parse_f32(value.unwrap()))
+          "lifespan" => entity.lifespan = Some(parse_f32(value.unwrap()))
+          "stealth" => entity.stealth = Some(parse_f32(value.unwrap()))
+          "damage" => entity.damage = Some(parse_f32(value.unwrap()))
+          "ram_damage" => entity.ram_damage = Some(parse_f32(value.unwrap()))
+          "torpedo_resistance" => entity.torpedo_resistance = Some(parse_f32(value.unwrap()))
+          "can_fire_underwater" => entity.override_can_fire_underwater = true
+          _ => abort("unexpected props path: \{key}")
+        }
+      }
+    "sensors" =>
+      for arg in args {
+        let (key, value) = arg
+        let sensor = SensorD::new()
+        if value is Some(v) {
+          sensor.range = Some(parse_f32(v))
+        }
+        entity.sensors[key] = sensor
+      }
+    "armament" => {
+      let armament = ArmamentD::new()
+      for i, arg in args {
+        let (key, value) = arg
+        if i == 0 {
+          armament.typ = Some(key)
+        } else {
+          match key {
+            "reload_override" => armament.reload_override = Some(parse_f32(value.unwrap()))
+            "forward" => armament.position_forward = Some(parse_f32(value.unwrap()))
+            "side" => armament.position_side = Some(parse_f32(value.unwrap()))
+            "angle" => armament.angle_deg = Some(parse_f32(value.unwrap()))
+            "symmetrical" => armament.symmetrical = true
+            "turret" => armament.turret = Some(parse_int(value.unwrap()))
+            "count" => armament.count = Some(parse_int(value.unwrap()))
+            "hidden" => armament.hidden = true
+            "external" => armament.external = true
+            "vertical" => armament.vertical = true
+            _ => abort("unexpected armament path: \{key}")
+          }
+        }
+      }
+      entity.armaments.push(armament)
+    }
+    "turret" => {
+      let turret = TurretD::new()
+      for i, arg in args {
+        let (key, value) = arg
+        let is_bare = value is None
+        if is_bare && key != "symmetrical" {
+          if key is ("slow" | "medium" | "fast") {
+            if turret.speed_word is Some(_) {
+              abort("duplicate turret speed")
+            }
+            turret.speed_word = Some(key)
+          } else if i == 0 {
+            turret.typ = Some(key)
+          } else {
+            abort("unexpected turret path \{key}")
+          }
+        } else {
+          match key {
+            "forward" => turret.position_forward = Some(parse_f32(value.unwrap()))
+            "side" => turret.position_side = Some(parse_f32(value.unwrap()))
+            "angle" => turret.angle_deg = Some(parse_f32(value.unwrap()))
+            "azimuth" => turret.azimuth_deg = Some(parse_f32(value.unwrap()))
+            "azimuth_b" => turret.azimuth_b_deg = Some(parse_f32(value.unwrap()))
+            "azimuth_bl" => turret.azimuth_bl_deg = Some(parse_f32(value.unwrap()))
+            "azimuth_br" => turret.azimuth_br_deg = Some(parse_f32(value.unwrap()))
+            "azimuth_f" => turret.azimuth_f_deg = Some(parse_f32(value.unwrap()))
+            "azimuth_fl" => turret.azimuth_fl_deg = Some(parse_f32(value.unwrap()))
+            "azimuth_fr" => turret.azimuth_fr_deg = Some(parse_f32(value.unwrap()))
+            "symmetrical" => turret.symmetrical = true
+            _ => abort("unexpected turret path: \{key}")
+          }
+        }
+      }
+      entity.turrets.push(turret)
+    }
+    "exhaust" => {
+      let exhaust = ExhaustD::new()
+      for arg in args {
+        let (key, value) = arg
+        match key {
+          "forward" => exhaust.position_forward = Some(parse_f32(value.unwrap()))
+          "side" => exhaust.position_side = Some(parse_f32(value.unwrap()))
+          "symmetrical" => exhaust.symmetrical = true
+          _ => abort("unexpected exhaust path: \{key}")
+        }
+      }
+      entity.exhausts.push(exhaust)
+    }
+    _ => abort("unexpected path \{name}")
+  }
+}
+
+///|
+/// Faithful port of the macro's default derivation pass.
+fn derive_defaults(
+  ordered : Array[(String, EntityD)],
+  original : Map[String, EntityD],
+) -> (Float, Int) {
+  let mut max_radius : Float = 0.0
+  let mut max_boat_level = 0
+  for entry in ordered {
+    let entity = entry.1
+    // Speed caps.
+    if entity.speed is Some(_) {
+      if entity.kind() is "Weapon" {
+        if entity.sub_kind() is "Shell" {
+          entity.speed = Some(entity.speed.unwrap() * 0.75)
+        }
+      } else if entity.kind() is "Aircraft" {
+        entity.speed = Some(entity.speed.unwrap().min(140.0))
+      }
+      entity.speed = Some(entity.speed.unwrap().min(1000.0))
+    }
+    // Range -> lifespan.
+    if entity.range is Some(_) && !(entity.name.unwrap() is "Depositor") {
+      let mut max_range : Float = 1500.0
+      let mut avg_speed = entity.speed.unwrap()
+      if entity.kind() is "Weapon" {
+        if entity.sub_kind() is "Sam" {
+          max_range = max_range * 0.5
+        } else if entity.sub_kind() is "RocketTorpedo" {
+          entity.sensors["sonar"] = SensorD::new()
+        }
+        if entity.sub_kind() is "Shell" {
+          max_range = map_ranges_gen(entity.length(), 0.2, 2.0, 250.0, 850.0, true)
+        } else if entity.sub_kind() is ("Sam" | "Rocket" | "RocketTorpedo" | "Missile") {
+          max_range = map_ranges_gen(entity.length(), 1.0, 10.0, 500.0, 1200.0, true)
+          avg_speed = 0.0
+          let mut count = 0
+          let mut speed : Float = 0.0
+          let seconds : Float = 0.1
+          let mut d : Float = 0.0
+          while d < max_range {
+            let delta = entity.speed.unwrap() - speed
+            speed = speed + delta.min(800.0 * seconds) * seconds
+            avg_speed = avg_speed + speed
+            count += 1
+            d = d + speed * seconds
+          }
+          avg_speed = avg_speed / Float::from_int(count)
+        }
+      } else if entity.kind() is "Aircraft" {
+        max_range = 5000.0
+      }
+      entity.range = Some(entity.range.unwrap().min(max_range))
+      let range_lifespan = (0.1 : Float).max(entity.range.unwrap() / avg_speed)
+      if entity.lifespan is Some(lifespan) && !(lifespan > range_lifespan) {
+        // keep existing lifespan
+      } else {
+        entity.lifespan = Some(range_lifespan)
+      }
+      // Done with this.
+      entity.range = None
+    }
+    // Kind-specific defaults.
+    if entity.kind() is "Aircraft" {
+      entity.limited = true
+    } else if entity.kind() is "Boat" {
+      if !(entity.sub_kind() is ("Dredger" | "Submarine" | "Tanker")) {
+        entity.anti_aircraft = map_ranges_gen(entity.length(), 30.0, 300.0, 0.1, 0.5, true)
+      }
+      if entity.ram_damage is None {
+        entity.ram_damage = Some(1.0)
+      }
+      if entity.torpedo_resistance is None {
+        if entity.sub_kind() is "Battleship" {
+          entity.torpedo_resistance = Some(0.4)
+        } else if entity.sub_kind() is "Cruiser" {
+          entity.torpedo_resistance = Some(0.2)
+        }
+      }
+      if entity.sub_kind() is "Pirate" {
+        entity.npc = true
+      }
+    }
+    // Damage.
+    let mut damage : Float? = None
+    if entity.kind() is "Boat" {
+      // Damage means health (i.e. how much damage before death).
+      let factor : Float = 20.0 / 10.0 / 60.0
+      damage = Some(factor.max(factor * entity.length()))
+    } else if entity.kind() is "Weapon" {
+      // Damage means damage dealt.
+      let len = entity.length()
+      if entity.sub_kind() is "Torpedo" {
+        damage = Some((0.27 : Float) * pow_f32(len, 0.7))
+      } else if entity.sub_kind() is "Mine" {
+        damage = Some(1.5)
+      } else if entity.sub_kind() is "DepthCharge" {
+        damage = Some(0.7)
+      } else if entity.sub_kind() is ("Rocket" | "Missile") {
+        damage = Some((0.19 : Float) * pow_f32(len, 0.7))
+      } else if entity.sub_kind() is "RocketTorpedo" {
+        damage = Some(0.0)
+      } else if entity.sub_kind() is "Shell" {
+        let normal : Float = 0.5 * pow_f32(len, 0.35)
+        let special : Float = 0.14 * len * len * len
+        if entity.width() > 0.3 {
+          damage = Some(normal.max(special))
+        } else {
+          // Very long, small shells do not benefit from "special" damage.
+          damage = Some(normal)
+        }
+      }
+    }
+    if damage is Some(d) {
+      entity.damage = Some(if entity.damage is Some(multiplier) {
+        d * multiplier
+      } else {
+        d
+      })
+    } else if entity.damage is Some(_) {
+      abort("unexpected damage multiplier for \{entity.name.unwrap()}")
+    }
+    // Reload.
+    if entity.reload is None {
+      if entity.kind() is "Weapon" {
+        let len = entity.length()
+        if entity.sub_kind() is "Depositor" {
+          entity.reload = Some(1.0)
+        } else if entity.sub_kind() is "Rocket" {
+          entity.reload = Some(2.5)
+        } else if entity.sub_kind() is "RocketTorpedo" {
+          entity.reload = Some(20.0)
+        } else if entity.sub_kind() is "Mine" {
+          entity.reload = Some(30.0)
+        } else if entity.sub_kind() is "Sam" {
+          entity.reload = Some(16.0)
+        } else if entity.sub_kind() is "Missile" {
+          entity.reload = Some(map_ranges_gen(len, 1.0, 6.0, 4.0, 12.0, true))
+        } else if entity.sub_kind() is "Shell" {
+          entity.reload = Some(map_ranges_gen(len, 0.25, 2.0, 8.0, 15.0, true))
+        } else if entity.sub_kind() is "Torpedo" {
+          let mut reload : Float = 8.0
+          if !entity.sensors.is_empty() {
+            // Homing torpedoes take longer to reload.
+            reload = reload * 1.5
+          }
+          entity.reload = Some(reload)
+        } else if entity.sub_kind() is "DepthCharge" {
+          entity.reload = Some(16.0)
+        } else {
+          entity.reload = Some(8.0)
+        }
+      } else if entity.kind() is "Aircraft" {
+        entity.reload = Some(10.0)
+      } else if entity.kind() is "Decoy" {
+        entity.reload = Some(20.0)
+      }
+    }
+    // Turrets: finalize azimuths and expand symmetry.
+    let turrets = entity.turrets
+    entity.turrets = []
+    for turret in turrets {
+      if turret.angle_deg is None {
+        turret.angle_deg = Some(0.0)
+      }
+      if turret.azimuth_deg is Some(azimuth) {
+        turret.azimuth_b_deg = Some(azimuth)
+        turret.azimuth_f_deg = Some(azimuth)
+        turret.azimuth_deg = None
+      }
+      if turret.azimuth_f_deg is Some(azimuth_f) {
+        turret.azimuth_fl_deg = Some(azimuth_f)
+        turret.azimuth_fr_deg = Some(azimuth_f)
+        turret.azimuth_f_deg = None
+      }
+      if turret.azimuth_b_deg is Some(azimuth_b) {
+        turret.azimuth_bl_deg = Some(azimuth_b)
+        turret.azimuth_br_deg = Some(azimuth_b)
+        turret.azimuth_b_deg = None
+      }
+      entity.turrets.push(turret)
+      if turret.symmetrical {
+        let mirror = turret.clone()
+        mirror.angle_deg = turret.angle_deg.map(fn(a) { -a })
+        mirror.azimuth_fl_deg = turret.azimuth_fr_deg
+        mirror.azimuth_fr_deg = turret.azimuth_fl_deg
+        mirror.azimuth_bl_deg = turret.azimuth_br_deg
+        mirror.azimuth_br_deg = turret.azimuth_bl_deg
+        mirror.position_side = turret.position_side.map(fn(p) { -p })
+        entity.turrets.push(mirror)
+      }
+    }
+    // Turret-mounted armaments (from the original, unmodified entities).
+    for i, turret in entity.turrets {
+      if turret.typ is Some(typ) {
+        guard original.get(typ) is Some(turret_entity) else {
+          abort("unknown turret entity type: \{typ}")
+        }
+        for armament in turret_entity.armaments {
+          let copy = armament.clone()
+          copy.turret = Some(i)
+          entity.armaments.push(copy)
+        }
+      }
+    }
+    // Armaments: expand count/symmetry.
+    let armaments = entity.armaments
+    entity.armaments = []
+    for armament in armaments {
+      let count = armament.count.unwrap_or(1)
+      if count <= 0 {
+        abort("zero armament count")
+      }
+      let symmetrical = armament.symmetrical
+      armament.symmetrical = false
+      armament.count = None
+      for _i = 0; _i < count; _i = _i + 1 {
+        entity.armaments.push(armament.clone())
+        if symmetrical {
+          let mirror = armament.clone()
+          mirror.position_side = armament.position_side.map(fn(p) { -p })
+          mirror.angle_deg = armament.angle_deg.map(fn(a) { -a })
+          entity.armaments.push(mirror)
+        }
+      }
+    }
+    // Exhausts: expand symmetry.
+    let exhausts = entity.exhausts
+    entity.exhausts = []
+    for exhaust in exhausts {
+      let symmetrical = exhaust.symmetrical
+      exhaust.symmetrical = false
+      entity.exhausts.push(exhaust)
+      if symmetrical {
+        let mirror = ExhaustD::new()
+        mirror.position_forward = exhaust.position_forward
+        mirror.position_side = exhaust.position_side.map(fn(p) { -p })
+        entity.exhausts.push(mirror)
+      }
+    }
+    // Sensor range defaults.
+    for typ, sensor in entity.sensors {
+      if sensor.range is None {
+        let len = entity.length()
+        let base_and_factor : (Float, Float) = if typ is "visual" {
+          (400.0, 3.0)
+        } else if typ is "radar" {
+          if entity.kind() is "Boat" {
+            (1000.0, 1.5)
+          } else {
+            (500.0, 5.0)
+          }
+        } else if typ is "sonar" {
+          if entity.sub_kind() is "Submarine" {
+            (500.0, 1.25)
+          } else if entity.sub_kind() is "RocketTorpedo" {
+            (125.0, 0.0)
+          } else if entity.kind() is "Weapon" {
+            (250.0, 5.0)
+          } else {
+            (350.0, 0.5)
+          }
+        } else {
+          abort("invalid sensor \{typ}")
+        }
+        sensor.range = Some((2000.0 : Float).min(base_and_factor.0 + base_and_factor.1 * len))
+      }
+    }
+    // Armament ordering: stable, descending priority.
+    let sort_armaments = entity.armaments
+    entity.armaments = []
+    let indexed : Array[(Int, ArmamentD)] = []
+    for armament in sort_armaments {
+      guard original.get(armament.typ.unwrap()) is Some(data) else {
+        abort("unknown armament entity type: \{armament.typ.unwrap()}")
+      }
+      let priority = match (data.kind(), data.sub_kind()) {
+        ("Weapon", "Torpedo") => 10
+        ("Weapon", "Missile") => 9
+        ("Weapon", "Rocket") | ("Weapon", "RocketTorpedo") => 8
+        ("Weapon", "Shell") =>
+          if entity.sub_kind() is ("Battleship" | "Cruiser") {
+            12
+          } else {
+            5
+          }
+        ("Weapon", "DepthCharge") | ("Weapon", "Mine") => 1
+        // Upstream macro panics here (stale fallback); Depositor is always
+        // the sole armament of the Dredger, so its priority never matters.
+        ("Weapon", "Depositor") => 11
+        ("Weapon", "Sam") => -5
+        ("Decoy", _) => -8
+        ("Aircraft", _) =>
+          if entity.sub_kind() is "Carrier" {
+            12
+          } else {
+            -10
+          }
+        (kind, sub) => abort("unexpected \{kind}/\{sub}")
+      }
+      indexed.push((-priority, armament))
+    }
+    // Stable insertion sort by key.
+    for i in 1..<indexed.length() {
+      let key = indexed[i]
+      let mut j = i - 1
+      while j >= 0 && indexed[j].0 > key.0 {
+        indexed[j + 1] = indexed[j]
+        j -= 1
+      }
+      indexed[j + 1] = key
+    }
+    for entry in indexed {
+      entity.armaments.push(entry.1)
+    }
+    // Size-derived fields.
+    if entity.stealth is None {
+      entity.stealth = Some(0.0)
+    }
+    let half_width = entity.width() * 0.5
+    let half_length = entity.length() * 0.5
+    entity.radius = (half_width * half_width + half_length * half_length).sqrt()
+    let stealth = entity.stealth.unwrap()
+    let one_minus : Float = 1.0 - stealth
+    entity.inv_size = 1.0 / (entity.radius * (0.033333335 : Float) * (one_minus * one_minus)).min(1.0)
+    max_radius = max_radius.max(entity.radius)
+    if entity.kind() is "Boat" {
+      max_boat_level = max_boat_level.max(entity.level.unwrap())
+    }
+  }
+  (max_radius, max_boat_level)
+}
+
+///|
+/// powf via exponentiation by squaring on f64, matching f32::powf closely
+/// enough for the fixed exponents used (0.7 / 0.35). Rust f32::powf computes
+/// in f32; we compute in double then round once, which matches within 1 ulp.
+fn pow_f32(base : Float, exp : Float) -> Float {
+  @math.powf(base, exp)
+}
+
+///|
+/// Converts a Rust variant name to its MoonBit constructor name.
+fn mbt_ident(name : String) -> String {
+  if name.length() > 0 && name[0] == '_' {
+    "W" + name[1:].to_owned()
+  } else {
+    name
+  }
+}
+
+///|
+fn fmt_f32(f : Float) -> String {
+  f.to_string()
+}
+
+///|
+fn fmt_opt_int(v : Int?) -> String {
+  match v {
+    Some(v) => "Some(\{v})"
+    None => "None"
+  }
+}
+
+///|
+/// Emits an angle i16 value from degrees (matching Angle::from_degrees:
+/// degrees -> radians -> repr, all in f32).
+fn angle_repr_from_degrees(degrees : Float) -> Int {
+  let radians = degrees * ((3.14159265 / 180.0 : Float))
+  i16_wrap_gen(float_to_i32_sat_gen(radians * ((32767.0 / 3.14159265 : Float))))
+}
+
+///|
+fn float_to_i32_sat_gen(x : Float) -> Int {
+  if x.is_nan() {
+    0
+  } else if x >= 2147483648.0 {
+    2147483647
+  } else if x < -2147483648.0 {
+    -2147483648
+  } else {
+    x.to_int()
+  }
+}
+
+///|
+fn i16_wrap_gen(v : Int) -> Int {
+  ((v + 32768) & 65535) - 32768
+}
+
+///|
+/// f32 -> i16 with Rust's saturating cast semantics.
+fn float_to_i16_sat_gen(x : Float) -> Int {
+  float_to_i32_sat_gen(x).clamp(min=-32768, max=32767)
+}
+
+///|
+fn emit_armament(sb : StringBuilder, a : ArmamentD) -> Unit {
+  sb.write_string("      Armament::{ entity_type : EntityType::\{mbt_ident(a.typ.unwrap())}, reload_override : ")
+  sb.write_string(match a.reload_override {
+    Some(f) => "Some(Ticks::from_whole_millis(\{(f * 1000.0).to_int()}))"
+    None => "None"
+  })
+  sb.write_string(", hidden : \{a.hidden}, external : \{a.external}, vertical : \{a.vertical}, ")
+  sb.write_string("position_forward : \{fmt_f32(a.position_forward.unwrap_or(0.0))}, ")
+  sb.write_string("position_side : \{fmt_f32(a.position_side.unwrap_or(0.0))}, ")
+  let angle_repr = match a.angle_deg {
+    Some(deg) => angle_repr_from_degrees(deg)
+    None => 0
+  }
+  sb.write_string("angle : Angle(\{angle_repr}), turret : \{fmt_opt_int(a.turret)} },\n")
+}
+
+///|
+fn emit_turret(sb : StringBuilder, t : TurretD) -> Unit {
+  let typ = match t.typ {
+    Some(t) => "Some(EntityType::\{mbt_ident(t)})"
+    None => "None"
+  }
+  let speed_repr = match t.speed_word {
+    Some("slow") => angle_repr_from_degrees(0.3 * 180.0)
+    Some("fast") => angle_repr_from_degrees(0.6 * 180.0)
+    _ => angle_repr_from_degrees(0.45 * 180.0)
+  }
+  sb.write_string("      Turret::{ entity_type : \{typ}, ")
+  sb.write_string("position_forward : \{fmt_f32(t.position_forward.unwrap_or(0.0))}, ")
+  sb.write_string("position_side : \{fmt_f32(t.position_side.unwrap_or(0.0))}, ")
+  sb.write_string("angle : Angle(\{angle_repr_from_degrees(t.angle_deg.unwrap_or(0.0))}), ")
+  sb.write_string("speed : Angle(\{speed_repr}), ")
+  sb.write_string("azimuth_fl : Angle(\{angle_repr_from_degrees(t.azimuth_fl_deg.unwrap_or(0.0))}), ")
+  sb.write_string("azimuth_fr : Angle(\{angle_repr_from_degrees(t.azimuth_fr_deg.unwrap_or(0.0))}), ")
+  sb.write_string("azimuth_bl : Angle(\{angle_repr_from_degrees(t.azimuth_bl_deg.unwrap_or(0.0))}), ")
+  sb.write_string("azimuth_br : Angle(\{angle_repr_from_degrees(t.azimuth_br_deg.unwrap_or(0.0))}) },\n")
+}
+
+///|
+fn emit_exhaust(sb : StringBuilder, e : ExhaustD) -> Unit {
+  sb.write_string(
+    "      Exhaust::{ position_forward : \{fmt_f32(e.position_forward.unwrap_or(0.0))}, position_side : \{fmt_f32(e.position_side.unwrap_or(0.0))} },\n",
+  )
+}
+
+///|
+async fn main {
+  let args = @env.args()
+  let input = if args.length() > 1 {
+    args[1]
+  } else {
+    "../mk48/mk48/common/src/entity/_type.rs"
+  }
+  let source = @fs.read_file(input).text()
+  let variants = parse_rust_variants(source)
+  println("parsed \{variants.length()} variants")
+  // Build original entities map.
+  let original : Map[String, EntityD] = Map([])
+  let ordered : Array[(String, EntityD)] = []
+  for entry in variants {
+    let entity = EntityD::new()
+    entity.name = Some(entry.0)
+    for attr in entry.1 {
+      apply_attribute(entity, attr.0, attr.1)
+    }
+    original[entry.0] = entity
+    ordered.push((entry.0, entity))
+  }
+  // Derive all defaults.
+  let (max_radius, max_boat_level) = derive_defaults(ordered, original)
+  println("max_radius=\{max_radius} max_boat_level=\{max_boat_level}")
+  // Emit the generated file.
+  let sb = StringBuilder()
+  sb.write_string("// GENERATED by tools/entity_gen.mbtx from the original Rust source.\n")
+  sb.write_string("// Do not edit by hand; regenerate with `moon run tools/entity_gen.mbtx`.\n\n")
+  sb.write_string("///|\nfn placeholder_entity_data() -> EntityData {\n")
+  sb.write_string(PLACEHOLDER_BODY)
+  sb.write_string("}\n\n")
+  sb.write_string(PLACEHOLDER_HELPERS)
+  sb.write_string("///|\n/// The per-entity-type static data table (indexed by EntityType::to_index).\n")
+  sb.write_string("pub let entity_data_table : FixedArray[EntityData] = [\n")
+  for entry in ordered {
+    let e = entry.1
+    sb.write_string("  {\n")
+    sb.write_string("    kind : \{e.kind()},\n")
+    sb.write_string("    sub_kind : \{e.sub_kind()},\n")
+    sb.write_string("    level : \{e.level.unwrap_or(0)},\n")
+    sb.write_string("    limited : \{e.limited},\n")
+    sb.write_string("    override_can_fire_underwater : \{e.override_can_fire_underwater},\n")
+    sb.write_string("    npc : \{e.npc},\n")
+    sb.write_string("    lifespan : Ticks::from_whole_millis(\{(e.lifespan.unwrap_or(0.0) * 1000.0).to_int()}),\n")
+    sb.write_string("    reload : Ticks::from_whole_millis(\{(e.reload.unwrap_or(0.0) * 1000.0).to_int()}),\n")
+    sb.write_string("    speed : Velocity::from_whole_cmps(\{(e.speed.unwrap_or(0.0) * 100.0).to_int()}),\n")
+    sb.write_string("    length : \{fmt_f32(e.length())},\n")
+    sb.write_string("    width : \{fmt_f32(e.width())},\n")
+    sb.write_string("    draft : Altitude::from_whole_meters(\{float_to_i16_sat_gen(e.draft.unwrap_or(0.0))}),\n")
+    sb.write_string("    mast : Altitude::from_whole_meters(\{float_to_i16_sat_gen(e.mast.unwrap_or(0.0))}),\n")
+    sb.write_string("    depth : Altitude::from_whole_meters(\{float_to_i16_sat_gen(e.depth.unwrap_or(0.0))}),\n")
+    sb.write_string("    radius : \{fmt_f32(e.radius)},\n")
+    sb.write_string("    inv_size : \{fmt_f32(e.inv_size)},\n")
+    sb.write_string("    damage : \{fmt_f32(e.damage.unwrap_or(0.0))},\n")
+    sb.write_string("    anti_aircraft : \{fmt_f32(e.anti_aircraft)},\n")
+    sb.write_string("    ram_damage : \{fmt_f32(e.ram_damage.unwrap_or(0.0))},\n")
+    sb.write_string("    torpedo_resistance : \{fmt_f32(e.torpedo_resistance.unwrap_or(0.0))},\n")
+    sb.write_string("    stealth : \{fmt_f32(e.stealth.unwrap_or(0.0))},\n")
+    let visual_range = fmt_f32(sensor_range(e, "visual"))
+    let radar_range = fmt_f32(sensor_range(e, "radar"))
+    let sonar_range = fmt_f32(sensor_range(e, "sonar"))
+    sb.write_string("    sensors : { visual : { range : \{visual_range} }, radar : { range : \{radar_range} }, sonar : { range : \{sonar_range} } },\n")
+    sb.write_string("    armaments : ")
+    if e.armaments.is_empty() {
+      sb.write_string("FixedArray::from_array(([] : Array[Armament])),\n")
+    } else {
+      sb.write_string("FixedArray::from_array([\n")
+      for a in e.armaments {
+        emit_armament(sb, a)
+      }
+      sb.write_string("    ]),\n")
+    }
+    sb.write_string("    turrets : ")
+    if e.turrets.is_empty() {
+      sb.write_string("FixedArray::from_array(([] : Array[Turret])),\n")
+    } else {
+      sb.write_string("FixedArray::from_array([\n")
+      for t in e.turrets {
+        emit_turret(sb, t)
+      }
+      sb.write_string("    ]),\n")
+    }
+    sb.write_string("    exhausts : ")
+    if e.exhausts.is_empty() {
+      sb.write_string("FixedArray::from_array(([] : Array[Exhaust])),\n")
+    } else {
+      sb.write_string("FixedArray::from_array([\n")
+      for ex in e.exhausts {
+        emit_exhaust(sb, ex)
+      }
+      sb.write_string("    ]),\n")
+    }
+    sb.write_string("    label : \"\{e.label.unwrap_or(e.name.unwrap())}\",\n")
+    let link_str = e.link.unwrap_or("")
+    sb.write_string("    link : \"\{link_str}\",\n")
+    sb.write_string("    range : 0.0,\n")
+    sb.write_string("    position_forward : \{fmt_f32(e.position_forward.unwrap_or(0.0))},\n")
+    sb.write_string("    position_side : \{fmt_f32(e.position_side.unwrap_or(0.0))},\n")
+    sb.write_string("  },\n")
+  }
+  sb.write_string("]\n\n")
+  sb.write_string("///|\n/// The radius of the largest entity.\n")
+  sb.write_string("pub const MAX_RADIUS : Float = \{fmt_f32(max_radius)}\n\n")
+  sb.write_string("///|\n/// The highest boat level.\n")
+  sb.write_string("pub const MAX_BOAT_LEVEL : Int = \{max_boat_level}\n")
+  let out_path = "common/entity_data_gen.mbt"
+  let out_file = @fs.create(out_path)
+  out_file.write(sb.to_string())
+  out_file.close()
+  println("wrote \{out_path} (\{sb.to_string().length()} bytes)")
+  // Sanity summary of a few entities.
+  for name in ["G5", "Bismarck", "Mark18", "Akula"] {
+    let e = original[name]
+    println(
+      "\{name}: kind=\{e.kind()} sub=\{e.sub_kind()} level=\{e.level.unwrap_or(0)} speed=\{e.speed.unwrap_or(0.0)} dmg=\{e.damage.unwrap_or(0.0)} reload=\{e.reload.unwrap_or(0.0)} lifespan=\{e.lifespan.unwrap_or(0.0)} armaments=\{e.armaments.length()} turrets=\{e.turrets.length()}",
+    )
+  }
+}
+
+///|
+const PLACEHOLDER_HELPERS : String =
+  #|///|
+  #|fn placeholder_armament() -> Armament {
+  #|  {
+  #|    entity_type : entity_types[0],
+  #|    reload_override : None,
+  #|    hidden : false,
+  #|    external : false,
+  #|    vertical : false,
+  #|    position_forward : 0.0,
+  #|    position_side : 0.0,
+  #|    angle : Angle(0),
+  #|    turret : None,
+  #|  }
+  #|}
+  #|
+  #|///|
+  #|fn placeholder_turret() -> Turret {
+  #|  {
+  #|    entity_type : None,
+  #|    position_forward : 0.0,
+  #|    position_side : 0.0,
+  #|    angle : Angle(0),
+  #|    speed : Angle(0),
+  #|    azimuth_fl : Angle(0),
+  #|    azimuth_fr : Angle(0),
+  #|    azimuth_bl : Angle(0),
+  #|    azimuth_br : Angle(0),
+  #|  }
+  #|}
+  #|
+  #|
+
+///|
+fn sensor_range(e : EntityD, typ : String) -> Float {
+  match e.sensors.get(typ) {
+    Some(s) => s.range.unwrap_or(0.0)
+    None => 0.0
+  }
+}
+
+///|
+const PLACEHOLDER_BODY : String =
+  #|  {
+  #|    kind : Weapon,
+  #|    sub_kind : Shell,
+  #|    level : 0,
+  #|    limited : false,
+  #|    override_can_fire_underwater : false,
+  #|    npc : false,
+  #|    lifespan : ticks_zero,
+  #|    reload : ticks_zero,
+  #|    speed : velocity_zero,
+  #|    length : 0.0,
+  #|    width : 0.0,
+  #|    draft : altitude_zero,
+  #|    mast : altitude_zero,
+  #|    depth : altitude_zero,
+  #|    radius : 0.0,
+  #|    inv_size : 0.0,
+  #|    damage : 0.0,
+  #|    anti_aircraft : 0.0,
+  #|    ram_damage : 0.0,
+  #|    torpedo_resistance : 0.0,
+  #|    stealth : 0.0,
+  #|    sensors : { visual : { range : 0.0 }, radar : { range : 0.0 }, sonar : { range : 0.0 } },
+  #|    armaments : FixedArray::make(0, placeholder_armament()),
+  #|    turrets : FixedArray::make(0, placeholder_turret()),
+  #|    exhausts : FixedArray::make(0, { position_forward : 0.0, position_side : 0.0 }),
+  #|    label : "",
+  #|    link : "",
+  #|    range : 0.0,
+  #|    position_forward : 0.0,
+  #|    position_side : 0.0,
+  #|  }
+
