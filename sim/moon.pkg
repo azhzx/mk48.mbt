@@ -1,0 +1,4 @@
+import {
+  "azhzx/mk48/common" @com,
+  "moonbitlang/core/math",
+}

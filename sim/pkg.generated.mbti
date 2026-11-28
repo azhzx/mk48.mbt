@@ -1,0 +1,443 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "azhzx/mk48/sim"
+
+import {
+  "azhzx/mk48/common",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const BOAT_VISUAL_OVERLAP : Float = 0.32
+
+pub const CLOSE_PROXIMITY : Float = 60.0
+
+pub const ENTITY_ID_UNSET : Int32 = 2147483647
+
+pub const MINE_SPEED : Float = 8.0
+
+pub const SPAWN_PROTECTION_INITIAL_TICKS : Int32 = 200
+
+pub const WORLD_ARCTIC : Float = 1250.0
+
+pub const WORLD_TROPICS : Float = -2250.0
+
+pub fn clamp_y_to_strict_area_border(@common.EntityType, Float) -> Float
+
+pub fn[T] clone_array(Array[T]) -> Array[T]
+
+pub fn distance_to_soft_area_border(@common.EntityType, @common.Vec2) -> Float
+
+pub fn distance_to_strict_area_border(@common.EntityType, @common.Vec2) -> Float?
+
+pub fn entity_loot(@common.EntityType, Int32, Int32?, Rng) -> Array[@common.EntityType]
+
+pub fn get_player_boat(World, PlayerId) -> Entity?
+
+pub fn noise_generator(Int32, Int32) -> Int32
+
+pub let noise_seed : Double
+
+pub fn outside_strict_area(@common.EntityType, @common.Vec2) -> Bool
+
+pub fn radius_collision(@common.Transform, Float, @common.Transform, Float, Float) -> Bool
+
+pub fn random_bot_name(Rng) -> String
+
+pub fn sat_collision(@common.Transform, @common.Vec2, Float, @common.Transform, @common.Vec2, Float, Float) -> Bool
+
+pub fn soft_area_border(@common.EntityType) -> (Float, Bool)
+
+pub fn strict_area_border(@common.EntityType) -> (Float, Bool)?
+
+pub fn strict_area_border_normal(@common.EntityType) -> @common.Vec2?
+
+// Errors
+
+// Types and methods
+pub struct Arena {
+  free_ids : Array[Int32]
+  mut next_id : Int32
+  delay_recycle : FixedArray[Array[EntityId]]
+  mut delay_index : Int32
+  counts : FixedArray[Int32]
+}
+pub fn Arena::change_type(Self, @common.EntityType, @common.EntityType) -> Unit
+pub fn Arena::count(Self, @common.EntityType) -> Int32
+pub fn Arena::count_all(Self) -> Int32
+pub fn Arena::count_kind(Self, @common.EntityKind) -> Int32
+pub fn Arena::count_predicate(Self, (@common.EntityType) -> Bool) -> Int32
+pub fn Arena::drop_entity(Self, @common.EntityType, EntityId) -> Unit
+pub fn Arena::new() -> Self
+pub fn Arena::new_id(Self, @common.EntityType) -> EntityId
+pub fn Arena::recycle(Self) -> Unit
+
+pub struct Bot {
+  aggression : Float
+  steer_bias : @common.Angle
+  aim_bias : @common.Vec2
+  level_ambition : Int32
+  mut spawned_at_least_once : Bool
+  mut was_submerging : Bool
+}
+pub fn Bot::new(Rng) -> Self
+pub fn Bot::update(Self, World, PlayerTuple, PlayerId) -> BotAction
+
+#derive(@debug.Debug)
+pub(all) enum BotAction {
+  Act(Command)
+  Quit
+}
+
+type Camera
+
+#derive(@debug.Debug)
+pub(all) enum Command {
+  CmdControl(Control)
+  CmdSpawn(SpawnCommand)
+  CmdUpgrade(UpgradeCommand)
+  CmdQuit
+}
+
+#derive(@debug.Debug)
+pub(all) struct Contact {
+  transform : @common.Transform
+  altitude : @common.Altitude
+  guidance : @common.Guidance
+  damage : @common.Ticks
+  entity_type : @common.EntityType?
+  id : EntityId
+  player_id : PlayerId?
+  reloads : Array[@common.Ticks]?
+  turrets : Array[@common.Angle]?
+}
+pub fn Contact::altitude(Self) -> @common.Altitude
+pub fn Contact::damage(Self) -> @common.Ticks
+pub fn Contact::data(Self) -> @common.EntityData
+pub fn Contact::entity_type(Self) -> @common.EntityType?
+pub fn Contact::guidance(Self) -> @common.Guidance
+pub fn Contact::id(Self) -> EntityId
+pub fn Contact::is_boat(Self) -> Bool
+pub fn Contact::new(Entity, Bool, Bool, Bool) -> Self
+pub fn Contact::player_id(Self) -> PlayerId?
+pub fn Contact::reloads(Self) -> Array[@common.Ticks]
+pub fn Contact::reloads_known(Self) -> Bool
+pub fn Contact::simulate(Self, Float) -> Unit
+pub fn Contact::transform(Self) -> @common.Transform
+pub fn Contact::turrets(Self) -> Array[@common.Angle]
+pub fn Contact::turrets_known(Self) -> Bool
+
+#derive(@debug.Debug)
+pub(all) struct Control {
+  guidance : @common.Guidance?
+  submerge : Bool
+  aim_target : @common.Vec2?
+  active : Bool
+  fire : Int32?
+  pay : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) enum DeathReason {
+  Landing(Int32)
+  Border
+  Terrain
+  Unknown
+  Boat(killer_alias~ : String, killer_score~ : Int32)
+  Obstacle(@common.EntityType)
+  Ram(killer_alias~ : String, killer_score~ : Int32)
+  Weapon(killer_alias~ : String, killer_score~ : Int32, weapon_type~ : @common.EntityType)
+}
+pub fn DeathReason::compare_for_sort(Self, Self) -> Int32
+pub fn DeathReason::is_due_to_player(Self) -> Bool
+
+pub struct Entities {
+  sectors : FixedArray[Sector]
+}
+pub fn Entities::add_internal(Self, Entity) -> Unit
+pub fn Entities::index(Self, EntityIndex) -> Entity
+pub fn Entities::iter_all(Self) -> Array[(EntityIndex, Entity)]
+pub fn Entities::iter_radius(Self, @common.Vec2, Float) -> Array[(EntityIndex, Entity)]
+pub fn Entities::max_world_radius() -> Float
+pub fn Entities::move_sector(Self, EntityIndex) -> Unit
+pub fn Entities::new() -> Self
+pub fn Entities::remove_internal(Self, EntityIndex, DeathReason, Int32) -> Entity
+
+pub(all) struct Entity {
+  mut transform : @common.Transform
+  mut guidance : @common.Guidance
+  mut entity_type : @common.EntityType
+  mut altitude : @common.Altitude
+  mut id : EntityId
+  player : PlayerTuple?
+  mut ticks : @common.Ticks
+}
+pub fn Entity::altitude_overlapping(Self, Self) -> Bool
+pub fn Entity::apply_altitude_target(Self, @common.Terrain, @common.Altitude?, Float, @common.Ticks) -> @common.Altitude
+pub fn Entity::change_entity_type(Self, @common.EntityType, Arena, Bool) -> Unit
+pub fn Entity::closest_point_on_keel_to(Self, @common.Vec2, Float) -> @common.Vec2
+pub fn Entity::collides_with(Self, Self, Float) -> Bool
+pub fn Entity::collides_with_terrain(Self, @common.Terrain, Float) -> @common.TerrainCollision?
+pub fn Entity::consume_armament(Self, Int32) -> Unit
+pub fn Entity::create_index(Self, EntityIndex) -> Unit
+pub fn Entity::damage(Self, @common.Ticks) -> Bool
+pub fn Entity::data(Self) -> @common.EntityData
+pub fn Entity::delete_index(Self, DeathReason, Int32) -> Unit
+pub fn Entity::dimension_transform(Self) -> @common.DimensionTransform
+pub fn Entity::extension(Self) -> EntityExtension
+pub fn Entity::has_same_player(Self, Self) -> Bool
+pub fn Entity::hash(Self) -> Float
+pub fn Entity::is_boat(Self) -> Bool
+pub fn Entity::is_friendly(Self, Self) -> Bool
+pub fn Entity::is_friendly_to_player(Self, PlayerTuple?) -> Bool
+pub fn Entity::is_in_proximity_to(Self, Self, Float) -> Bool
+pub fn Entity::kill_in(Self, @common.Ticks, @common.Ticks) -> Bool
+pub fn Entity::landing_pad(Self, Self) -> Int32?
+pub fn Entity::new(@common.EntityType, PlayerTuple?) -> Self
+pub fn Entity::proximity_to(Self, Self) -> Float
+pub fn Entity::reload(Self, @common.Ticks) -> Unit
+pub fn Entity::repair(Self, @common.Ticks) -> Unit
+pub fn Entity::set_index(Self, EntityIndex) -> Unit
+pub fn Entity::update_turret_aim(Self, Float) -> Unit
+
+pub struct EntityExtension {
+  mut submerge : Bool
+  mut submerge_delay : @common.Ticks
+  mut active : Bool
+  mut deactivate_delay : @common.Ticks
+  mut spawn_protection_remaining : @common.Ticks
+  mut reloads : Array[@common.Ticks]
+  mut turrets : Array[@common.Angle]
+}
+pub fn EntityExtension::altitude_target(Self) -> @common.Altitude
+pub fn EntityExtension::change_entity_type(Self, @common.EntityType) -> Unit
+pub fn EntityExtension::clear_spawn_protection(Self) -> Unit
+pub fn EntityExtension::default() -> Self
+pub fn EntityExtension::is_active(Self) -> Bool
+pub fn EntityExtension::set_active(Self, Bool) -> Unit
+pub fn EntityExtension::set_submerge(Self, Bool) -> Unit
+pub fn EntityExtension::spawn_protection(Self) -> Float
+pub fn EntityExtension::update_tickers(Self, @common.Ticks) -> Unit
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct EntityId {
+  id : Int32
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct EntityIndex {
+  sector : SectorId
+  index : Int32
+}
+pub fn EntityIndex::as_key(Self) -> Int32
+pub fn EntityIndex::changed(Self, Entity) -> Bool
+
+#derive(@debug.Debug)
+type Fate
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Flags {
+  mut left_game : Bool
+  mut left_populated_team : Bool
+  mut upgraded : Bool
+}
+pub fn Flags::default() -> Self
+
+#derive(@debug.Debug)
+pub(all) struct Hint {
+  mut aspect : Float
+}
+pub fn Hint::default() -> Self
+
+pub(all) enum Mutation {
+  CollidedWithBoat(other_player~ : PlayerTuple, damage~ : @common.Ticks, impulse~ : @common.Velocity, ram~ : Bool)
+  CollidedWithObstacle(impulse~ : @common.Velocity, entity_type~ : @common.EntityType)
+  ClearSpawnProtection
+  UpgradeHq
+  Score(Int32)
+  Remove(DeathReason)
+  Repair(@common.Ticks)
+  Reload(@common.Ticks)
+  CollectedBy(PlayerTuple, Int32)
+  HitBy(PlayerTuple, @common.EntityType, @common.Ticks)
+  Attraction(@common.Vec2, @common.Velocity, @common.Altitude)
+  Guidance(direction_target~ : @common.Angle, altitude_target~ : @common.Altitude, signal_strength~ : Float)
+  FireAll(@common.EntitySubKind)
+}
+pub fn Mutation::absolute_priority(Self) -> Int32
+pub fn Mutation::apply(Self, World, EntityIndex, @common.Ticks, Bool) -> Bool
+pub fn Mutation::on_world_remove(World, EntityIndex, DeathReason) -> Unit
+pub fn Mutation::relative_priority(Self) -> Float
+
+type PendingMutation
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct PlayerId {
+  id : Int32
+}
+pub fn PlayerId::bot(Int32) -> Self
+pub fn PlayerId::get(Self) -> Int32
+pub fn PlayerId::human(Int32) -> Self
+pub fn PlayerId::is_bot(Self) -> Bool
+
+pub struct PlayerTuple {
+  player : TempPlayer
+  extension : EntityExtension
+}
+pub fn PlayerTuple::add_score(Self, Int32) -> Unit
+pub fn PlayerTuple::alias(Self) -> String
+pub fn PlayerTuple::borrow(Self) -> TempPlayer
+pub fn PlayerTuple::extension(Self) -> EntityExtension
+pub fn PlayerTuple::is_alive(Self) -> Bool
+pub fn PlayerTuple::new(TempPlayer) -> Self
+pub fn PlayerTuple::score(Self) -> Int32
+pub fn PlayerTuple::set_score(Self, Int32) -> Unit
+pub fn PlayerTuple::status(Self) -> Status
+
+pub struct PlayerTupleRepo {
+  players : Map[PlayerId, PlayerTuple]
+  real_players_live : Int32
+}
+pub fn PlayerTupleRepo::get(Self, PlayerId) -> PlayerTuple?
+pub fn PlayerTupleRepo::insert(Self, PlayerId, PlayerTuple) -> Unit
+pub fn PlayerTupleRepo::iter(Self) -> Array[PlayerTuple]
+pub fn PlayerTupleRepo::len(Self) -> Int32
+pub fn PlayerTupleRepo::new() -> Self
+pub fn PlayerTupleRepo::remove(Self, PlayerId) -> Unit
+
+#derive(@debug.Debug)
+pub(all) struct PlayerView {
+  contacts : Array[Contact]
+  death_reason : DeathReason?
+  score : Int32
+  world_radius : Float
+}
+pub fn PlayerView::contacts(Self) -> Array[Contact]
+pub fn PlayerView::death_reason(Self) -> DeathReason?
+pub fn PlayerView::score(Self) -> Int32
+pub fn PlayerView::world_radius(Self) -> Float
+
+#derive(@debug.Debug)
+pub(all) enum RangeResult {
+  Ok(@common.Vec2)
+  Err(String)
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum RankNumber {
+  Rank1
+  Rank2
+  Rank3
+  Rank4
+  Rank5
+  Rank6
+}
+pub fn RankNumber::get(Self) -> Int32
+
+pub struct Rng {
+  mut s0 : UInt64
+  mut s1 : UInt64
+  mut s2 : UInt64
+  mut s3 : UInt64
+}
+pub fn Rng::gen_bool(Self, Float) -> Bool
+pub fn Rng::gen_radius(Self, Float) -> @common.Vec2
+pub fn Rng::gen_range_f32(Self, Float, Float) -> Float
+pub fn Rng::gen_range_i32(Self, Int32, Int32) -> Int32
+pub fn Rng::new(UInt64) -> Self
+pub fn Rng::next_angle(Self) -> @common.Angle
+pub fn Rng::next_f32(Self) -> Float
+pub fn Rng::next_u64(Self) -> UInt64
+
+pub struct Sector {
+  entities : Array[Entity]
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct SectorId {
+  x : Int32
+  y : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct SpawnCommand {
+  player_alias : String?
+  entity_type : @common.EntityType
+}
+
+#derive(@debug.Debug)
+pub(all) enum Status {
+  Alive(entity_index~ : EntityIndex, aim_target~ : @common.Vec2?)
+  Dead(reason~ : DeathReason, position~ : @common.Vec2, dead_tick~ : Int32, visual_range~ : Float)
+  Spawning
+}
+pub fn Status::is_alive(Self) -> Bool
+pub fn Status::is_dead(Self) -> Bool
+pub fn Status::new_alive(EntityIndex) -> Self
+
+pub struct SuperSimplex {
+  seed : UInt32
+  perm_values : FixedArray[UInt32]
+}
+pub fn SuperSimplex::get2(Self, Double, Double) -> Double
+pub fn SuperSimplex::new() -> Self
+pub fn SuperSimplex::with_seed(UInt32) -> Self
+
+pub struct TempPlayer {
+  player_id : PlayerId
+  mut alias : String
+  rank : RankNumber?
+  mut score : Int32
+  team_id : Int32?
+  mut flags : Flags
+  hint : Hint
+  mut status : Status
+}
+pub fn TempPlayer::is_alive(Self) -> Bool
+pub fn TempPlayer::is_bot(Self) -> Bool
+pub fn TempPlayer::new(PlayerId, RankNumber?) -> Self
+
+#derive(@debug.Debug)
+pub(all) struct UpgradeCommand {
+  entity_type : @common.EntityType
+}
+
+pub struct World {
+  arena : Arena
+  entities : Entities
+  mut terrain : @common.Terrain
+  mut radius : Float
+  players : PlayerTupleRepo
+  mut tick : Int32
+  rng : Rng
+  kills : Map[PlayerId, Int32]
+}
+pub fn World::add(Self, Entity) -> Unit
+pub fn World::add_bot(Self, Int32) -> PlayerId
+pub fn World::apply_command(Self, PlayerId, Command) -> String?
+pub fn World::apply_control(Self, PlayerTuple, Control) -> String?
+pub fn World::apply_fire(Self, PlayerTuple, Int32) -> String?
+pub fn World::apply_pay(Self, PlayerTuple) -> String?
+pub fn World::apply_spawn(Self, PlayerTuple, SpawnCommand) -> String?
+pub fn World::apply_upgrade(Self, PlayerTuple, UpgradeCommand) -> String?
+pub fn World::area(Self) -> Float
+pub fn World::can_spawn(Self, Entity, Float, Float) -> Bool
+pub fn World::get_player_view(Self, PlayerTuple) -> PlayerView
+pub fn World::new(Float, UInt64) -> Self
+pub fn World::new_default() -> Self
+pub fn World::physics(Self, @common.Ticks) -> Unit
+pub fn World::physics_radius(Self, @common.Ticks) -> Unit
+pub fn World::remove(Self, EntityIndex, DeathReason) -> Unit
+pub fn World::spawn_here_or_nearby(Self, Entity, Float, @common.Vec2?) -> Bool
+pub fn World::spawn_static(Self, @common.EntityType, @common.Vec2, @common.Angle, @common.Velocity, @common.Ticks) -> Unit
+pub fn World::spawn_static_amount(Self, (@common.Vec2) -> @common.EntityType?, Int32, Int32, Int32) -> Unit
+pub fn World::spawn_statics(Self, @common.Ticks) -> Unit
+pub fn World::target_count(Self, Float) -> Int32
+pub fn World::target_radius(Float) -> Float
+pub fn World::try_spawn(Self, Entity) -> Bool
+pub fn World::update(Self, @common.Ticks) -> Unit
+pub fn World::update_bot(Self, PlayerId, Bot) -> Unit
+pub fn World::with_terrain(Float, UInt64, @common.Terrain) -> Self
+
+// Type aliases
+
+// Traits
