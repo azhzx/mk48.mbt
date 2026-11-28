@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mk48.io</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { overflow: hidden; background: #000; }
+
+    #game-canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+    /* ---------- splash / spawn screen (UiStatus::Spawning) ---------- */
+    #menu {
+      position: fixed; inset: 0; background: #000;
+      display: flex; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .menu-content { text-align: center; color: #fff; }
+    .menu-content h1 { font-size: 64px; color: #4a90e2; margin-bottom: 24px; letter-spacing: 2px; }
+    .menu-content input {
+      width: 300px; padding: 12px; font-size: 16px; text-align: center;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 4px; color: #fff; margin-bottom: 16px;
+    }
+    .menu-content button {
+      display: block; width: 300px; margin: 0 auto; padding: 14px 0; font-size: 20px;
+      font-weight: bold; color: #fff; background: #4a90e2; border: none; border-radius: 4px; cursor: pointer;
+    }
+    .menu-content button:hover { background: #357abd; }
+
+    /* ship picker on the splash screen */
+    #spawn-ships {
+      width: 720px; max-width: 92vw; max-height: 46vh; overflow-y: auto;
+      margin: 0 auto 14px auto; padding: 6px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 4px;
+    }
+    .spawn-ship {
+      padding: 5px 4px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 4px; cursor: pointer; color: #fff; font-size: 11px; text-align: center;
+    }
+    .spawn-ship:hover { border-color: #4a90e2; background: rgba(74,144,226,0.18); }
+    .spawn-ship.selected { border-color: #4a90e2; background: rgba(74,144,226,0.3); }
+    .spawn-ship .ico { height: 18px; margin-bottom: 2px; background-repeat: no-repeat; margin-left: auto; margin-right: auto; }
+    .spawn-ship .lbl { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .spawn-ship .lv { color: #ffd700; font-size: 10px; }
+
+    /* ---------- leaderboard (TopRight) ---------- */
+    #leaderboard {
+      position: fixed; top: 8px; right: 8px; max-width: 25%; min-width: 190px;
+      background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 4px; padding: 8px 10px; color: #fff; font-size: 13px; z-index: 100;
+    }
+    #leaderboard h3 { font-size: 14px; color: #ffd700; text-align: center; margin-bottom: 6px; }
+    .leaderboard-entry { display: flex; justify-content: space-between; padding: 2px 0; }
+    .leaderboard-entry.me .leaderboard-name { color: #7ec8ff; font-weight: bold; }
+    .leaderboard-score { color: #aaa; font-size: 12px; }
+
+    /* ---------- bottom-middle status (StatusOverlay) ---------- */
+    #status {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      max-width: 45%; display: none; text-align: center; color: #fff; z-index: 100;
+      padding-bottom: 6px;
+    }
+    body.playing #status { display: block; }
+    #status-line {
+      font-family: monospace, sans-serif; font-size: 14px; white-space: pre;
+      margin-bottom: 6px; text-shadow: 0 1px 2px #000;
+    }
+    #armaments { display: flex; flex-direction: row; gap: 2px; justify-content: center; }
+    .armament {
+      position: relative; padding: 6px 10px; min-width: 74px; cursor: pointer;
+      filter: brightness(0.85); user-select: none; color: #fff; font-size: 11px;
+    }
+    .armament:hover { background: rgba(68,68,68,0.25); filter: brightness(0.95); }
+    .armament.selected { background: rgba(68,68,68,0.5); cursor: default; filter: brightness(1.15); }
+    .armament.empty { opacity: 0.6; }
+    .armament .icon { background-repeat: no-repeat; margin: 0 auto 2px auto; }
+    .armament .count { position: absolute; right: 6px; bottom: 4px; font-size: 11px; }
+    .armament .icon.action {
+      height: 26px; line-height: 26px; padding: 0 6px; font-size: 12px; font-weight: bold;
+      white-space: nowrap;
+    }
+
+    /* ---------- top-middle upgrade (UpgradeOverlay) ---------- */
+    #upgrade {
+      position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+      display: none; flex-direction: column; align-items: center;
+      min-width: 30%; z-index: 100; color: #fff; user-select: none;
+    }
+    body.playing #upgrade { display: flex; }
+    #ship-menu { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    #ship-menu:empty { display: none; }
+    .ship-option {
+      padding: 5px 9px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 4px; color: #fff; font-size: 11px; text-align: center; cursor: pointer;
+    }
+    .ship-option:hover { border-color: #4a90e2; background: rgba(74,144,226,0.2); }
+    .ship-option .ship-label { font-weight: bold; }
+    .ship-option .ship-lvl { font-size: 10px; color: #ffd700; }
+    .ship-option .ship-icon { margin: 0 auto 2px auto; background-repeat: no-repeat; }
+    #ship-menu { align-items: center; flex-wrap: nowrap; }
+    .ship-row { display: flex; gap: 6px; }
+    .ship-arrow {
+      color: #fff; cursor: pointer; padding: 0 8px; font-size: 16px;
+      opacity: 0.8; user-select: none;
+    }
+    .ship-arrow:hover { opacity: 1; }
+    .ship-page { color: #8899aa; font-size: 10px; }
+    #ship-menu { flex-wrap: wrap; }
+    #upgrade-meter {
+      width: 100%; height: 14px; margin-top: 2px; background: #3e3333;
+      border: 1px solid #686868; border-top: none; border-radius: 0 0 3px 3px;
+      position: relative; overflow: hidden;
+    }
+    #upgrade-fill { height: 100%; width: 0%; background: #4a90e2; transition: width .2s; }
+    #upgrade-label {
+      position: absolute; inset: 0; font-size: 10px; line-height: 12px;
+      text-align: center; text-shadow: 0 1px 2px #000;
+    }
+
+    /* ---------- chat (BottomLeft) ---------- */
+    #chat-container {
+      position: fixed; bottom: 8px; left: 8px; width: 300px; max-width: 25%;
+      background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 4px; display: none; z-index: 100; overflow: hidden;
+    }
+    body.playing #chat-container { display: block; }
+    #chat-title { font-size: 11px; color: #8899aa; padding: 3px 8px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    #chat-messages { height: 130px; padding: 6px 8px; overflow-y: auto; font-size: 12px; color: #fff; }
+    .chat-msg { margin-bottom: 3px; word-wrap: break-word; }
+    .chat-msg .player { font-weight: bold; color: #4a90e2; }
+    #chat-input {
+      width: 100%; padding: 7px 8px; background: rgba(0,0,0,0.6); border: none;
+      border-top: 1px solid rgba(255,255,255,0.12); color: #fff; font-size: 12px; outline: none;
+    }
+
+    /* ---------- minimap (BottomRight) ---------- */
+    #minimap-container {
+      position: fixed; bottom: 8px; right: 8px; background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 4px;
+      display: none; z-index: 100;
+    }
+    body.playing #minimap-container { display: block; }
+    #minimap { display: block; }
+
+    /* ---------- world-space ship names + health bars ---------- */
+    #world-labels { position: fixed; inset: 0; pointer-events: none; z-index: 90; display: none; }
+    body.playing #world-labels { display: block; }
+    .ship-label {
+      position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
+      font-size: 12px; color: #fff; text-shadow: 0 1px 2px #000; text-align: center;
+    }
+    .ship-label .bar {
+      height: 3px; margin-top: 1px; background: rgba(85,85,85,0.5); border-radius: 2px; overflow: hidden;
+    }
+    .ship-label .bar i { display: block; height: 100%; background: #4a90e2; }
+
+    /* ---------- death banner ---------- */
+    .score-popup {
+      position: fixed; transform: translate(-50%, -50%); color: #b6ff8c;
+      font-size: 16px; font-weight: bold; text-shadow: 0 1px 4px #000;
+      pointer-events: none; z-index: 250; opacity: 1;
+      transition: transform 0.8s ease-out, opacity 0.8s ease-out;
+    }
+
+    #death-reason {
+      color: #ff8080; font-size: 15px; font-weight: bold; text-align: center;
+      margin: 4px 0 10px; min-height: 18px; text-shadow: 0 1px 4px #000;
+    }
+    #death-reason:empty { display: none; }
+
+    #death-banner {
+      position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+      color: #ff5a5a; font-size: 34px; font-weight: bold; letter-spacing: 1px;
+      text-shadow: 0 2px 8px #000, 0 0 24px #900; opacity: 0; pointer-events: none; z-index: 300;
+      transition: opacity 0.45s ease-out, transform 0.45s ease-out;
+    }
+    #death-banner.show { animation: deathFade 1.8s ease-out forwards; }
+    @keyframes deathFade {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+      15%  { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+      70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    /* ---------- notifications / hint ---------- */
+    #notifications { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 200; pointer-events: none; }
+    .notification {
+      background: rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px;
+      padding: 12px 24px; color: #fff; font-size: 18px; font-weight: bold; margin: 8px 0;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <!-- splash / spawn screen -->
+  <div id="menu">
+    <div class="menu-content">
+      <h1>mk48.io</h1>
+      <input type="text" id="name-input" placeholder="Enter your name" maxlength="16" value="Player">
+      <div id="death-reason"></div>
+      <div id="spawn-ships"></div>
+      <button id="play-btn">Play</button>
+    </div>
+  </div>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- world-space names + health bars -->
+  <div id="world-labels"></div>
+
+  <!-- leaderboard, top right -->
+  <div id="leaderboard">
+    <h3>Leaderboard</h3>
+    <div id="leaderboard-list"></div>
+  </div>
+
+  <!-- upgrade overlay, top middle -->
+  <div id="upgrade">
+    <div id="ship-menu"></div>
+    <div id="upgrade-meter">
+      <div id="upgrade-fill"></div>
+      <span id="upgrade-label"></span>
+    </div>
+  </div>
+
+  <!-- status overlay, bottom middle -->
+  <div id="status">
+    <p id="status-line"></p>
+    <div id="armaments"></div>
+  </div>
+
+  <!-- chat, bottom left -->
+  <div id="chat-container">
+    <div id="chat-title">Radio</div>
+    <div id="chat-messages"></div>
+    <input type="text" id="chat-input" placeholder="Press Enter to chat...">
+  </div>
+
+  <!-- minimap, bottom right -->
+  <div id="minimap-container">
+    <canvas id="minimap" width="150" height="150"></canvas>
+  </div>
+
+  <div id="notifications"></div>
+  <div id="death-banner"></div>
+
+  <script src="js/noise.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/gl.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
