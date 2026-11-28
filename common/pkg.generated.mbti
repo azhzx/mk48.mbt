@@ -1,0 +1,739 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "azhzx/mk48/common"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ANGLE_MAX_REPR : Int32 = 32767
+
+pub const COIN_VALUE : Int32 = 10
+
+pub const DEPTH_CHARGE_PROXIMITY : Float = 30.0
+
+pub const ENTITY_TYPE_COUNT : Int32 = 137
+
+pub const MAX_BOAT_LEVEL : Int32 = 10
+
+pub const MAX_KEEP_ALIVE_TICKS : Int32 = 10
+
+pub const MAX_RADIUS : Float = 141.60902
+
+pub const PI_F32 : Float = 3.14159265
+
+pub const REGEN_DAMAGE_TICKS : Int32 = 600
+
+pub const SECOND_REPR_F : Float = 10.0
+
+pub const SURFACING_PROJECTILE_SPEED_LIMIT : Float = 0.5
+
+pub const TERRAIN_SCALE : Float = 25.0
+
+pub const TERRAIN_SIZE : Int32 = 1024
+
+pub const TICK_PERIOD_SECS : Float = 0.1
+
+pub const VELOCITY_KNOTS_SCALE : Float = 0.0607450008392334
+
+pub const VELOCITY_MAX_REVERSE_SCALE : Float = -0.3333333432674408
+
+pub const VELOCITY_SCALE : Float = 0.03125
+
+pub let altitude_max : Altitude
+
+pub let altitude_min : Altitude
+
+pub let altitude_overlap_margin : Altitude
+
+pub let altitude_special_overlap_margin : Altitude
+
+pub let altitude_unit : Altitude
+
+pub let altitude_zero : Altitude
+
+pub let angle_max : Angle
+
+pub let angle_min : Angle
+
+pub let angle_pi : Angle
+
+pub let angle_pi_2 : Angle
+
+pub let angle_pi_4 : Angle
+
+pub let angle_zero : Angle
+
+pub fn degrees_to_radians(Float) -> Float
+
+pub fn deterministic_atan2(Float, Float) -> Float
+
+pub let entity_data_table : FixedArray[EntityData]
+
+pub let entity_types : FixedArray[EntityType]
+
+pub fn float_to_i32_sat(Float) -> Int32
+
+pub fn from_damage(Float) -> Ticks
+
+pub let grass_level : Altitude
+
+pub fn hash_u32_to_f32(Int32) -> Float
+
+pub fn hilbert_h2xy(UInt32) -> (Int32, Int32)
+
+pub fn kill_score(Int32, Int32) -> Int32
+
+pub fn lerp(Float, Float, Float) -> Float
+
+pub fn level_to_score(Int32) -> Int32
+
+pub fn lookup_altitude(Int32) -> Altitude
+
+pub fn lose_n_levels(Int32, Int32) -> Int32
+
+pub fn map_ranges(Float, Float, Float, Float, Float, Bool) -> Float
+
+pub fn map_ranges_fast(Float, Float, Float, Float, Float, Bool, Bool) -> Float
+
+pub fn natural_death_coins(Int32) -> Int32
+
+pub fn radians_to_degrees(Float) -> Float
+
+pub fn ram_score(Int32, Int32) -> Int32
+
+pub fn respawn_score(Int32, Int32?, Int32, Int32?) -> Int32
+
+pub fn reverse_lookup_altitude(Altitude) -> Int32
+
+pub let sand_level : Altitude
+
+pub fn score_to_level(Int32) -> Int32
+
+pub fn signed_coord_corner(Int32, Int32) -> Vec2
+
+pub let terrain_arctic : Int32
+
+pub let terrain_tropics : Int32
+
+pub let ticks_max : Ticks
+
+pub let ticks_one : Ticks
+
+pub let ticks_second : Ticks
+
+pub let ticks_zero : Ticks
+
+pub let velocity_max : Velocity
+
+pub let velocity_min : Velocity
+
+pub let velocity_unit : Velocity
+
+pub let velocity_zero : Velocity
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Altitude(Int32)
+pub fn Altitude::clamp(Self, Self, Self) -> Self
+pub fn Altitude::clamp_magnitude(Self, Self) -> Self
+pub fn Altitude::difference(Self, Self) -> Self
+pub fn Altitude::from_meters(Float) -> Self
+pub fn Altitude::from_norm(Float) -> Self
+pub fn Altitude::from_repr(Int32) -> Self
+pub fn Altitude::from_u8(Int32) -> Self
+pub fn Altitude::from_whole_meters(Int32) -> Self
+pub fn Altitude::is_airborne(Self) -> Bool
+pub fn Altitude::is_submerged(Self) -> Bool
+pub fn Altitude::lerp(Self, Self, Float) -> Self
+pub fn Altitude::max(Self, Self) -> Self
+pub fn Altitude::min(Self, Self) -> Self
+pub fn Altitude::mul_float(Self, Float) -> Self
+pub fn Altitude::mul_ticks(Self, Ticks) -> Self
+pub fn Altitude::to_meters(Self) -> Float
+pub fn Altitude::to_norm(Self) -> Float
+pub fn Altitude::to_u8(Self) -> Int32
+pub impl Add for Altitude
+pub impl Neg for Altitude
+pub impl Sub for Altitude
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Angle(Int32)
+pub fn Angle::abs(Self) -> Self
+pub fn Angle::clamp_magnitude(Self, Self) -> Self
+pub fn Angle::from_atan2(Float, Float) -> Self
+pub fn Angle::from_degrees(Float) -> Self
+pub fn Angle::from_radians(Float) -> Self
+pub fn Angle::from_repr(Int32) -> Self
+pub fn Angle::from_revolutions(Float) -> Self
+pub fn Angle::from_vec(Vec2) -> Self
+pub fn Angle::lerp(Self, Self, Float) -> Self
+pub fn Angle::max(Self, Self) -> Self
+pub fn Angle::min(Self, Self) -> Self
+pub fn Angle::mul_float(Self, Float) -> Self
+pub fn Angle::saturating_from_radians(Float) -> Self
+pub fn Angle::to_bearing(Self) -> Int32
+pub fn Angle::to_cardinal(Self) -> String
+pub fn Angle::to_cardinal_4(Self) -> Cardinal4
+pub fn Angle::to_degrees(Self) -> Float
+pub fn Angle::to_radians(Self) -> Float
+pub fn Angle::to_revolutions(Self) -> Float
+pub fn Angle::to_vec(Self) -> Vec2
+pub impl Add for Angle
+pub impl Neg for Angle
+pub impl Sub for Angle
+
+#derive(@debug.Debug)
+pub(all) struct Armament {
+  entity_type : EntityType
+  reload_override : Ticks?
+  hidden : Bool
+  external : Bool
+  vertical : Bool
+  position_forward : Float
+  position_side : Float
+  angle : Angle
+  turret : Int32?
+}
+pub fn Armament::is_similar_to(Self, Self) -> Bool
+pub fn Armament::position(Self) -> Vec2
+pub fn Armament::reload(Self) -> Ticks
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Cardinal4 {
+  North
+  East
+  South
+  West
+}
+pub fn Cardinal4::angle(Self) -> Angle
+
+pub struct Chunk {
+  data : FixedArray[FixedArray[Byte]]
+  mut next_regen : Int32?
+  mut update : ChunkUpdate
+}
+pub fn Chunk::at(Self, Coord) -> Int32
+pub fn Chunk::from_bytes(Array[Byte]) -> Self
+pub fn Chunk::mark_for_regenerate(Self, Int32) -> Unit
+pub fn Chunk::new(ChunkId, (Int32, Int32) -> Int32) -> Self
+pub fn Chunk::regenerate(Self, ChunkId, (Int32, Int32) -> Int32) -> Bool
+pub fn Chunk::set(Self, Coord, Int32) -> Unit
+pub fn Chunk::to_bytes(Self) -> Array[Byte]
+pub fn Chunk::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct ChunkId {
+  x : Int32
+  y : Int32
+}
+pub fn ChunkId::as_coord(Self) -> Coord
+pub fn ChunkId::from_coord(Coord) -> Self
+
+pub struct ChunkSet {
+  data : FixedArray[UInt64]
+}
+pub fn ChunkSet::add(Self, ChunkId) -> Unit
+pub fn ChunkSet::contains(Self, ChunkId) -> Bool
+pub fn ChunkSet::ids(Self) -> Array[ChunkId]
+pub fn ChunkSet::intersection(Self, Self) -> Self
+pub fn ChunkSet::inverse(Self) -> Self
+pub fn ChunkSet::is_empty(Self) -> Bool
+pub fn ChunkSet::new() -> Self
+pub fn ChunkSet::new_radius(Vec2, Float) -> Self
+pub fn ChunkSet::new_rect(Vec2, Vec2) -> Self
+pub fn ChunkSet::union(Self, Self) -> Self
+
+#derive(@debug.Debug)
+pub(all) enum ChunkUpdate {
+  None
+  Coords(Array[RelativeCoord])
+  Mods(Array[Byte])
+  Complete
+}
+
+pub struct Compressor {
+  buf : Array[Byte]
+}
+pub fn Compressor::into_bytes(Self) -> Array[Byte]
+pub fn Compressor::new() -> Self
+pub fn Compressor::write_byte(Self, Int32) -> Unit
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct Coord {
+  x : Int32
+  y : Int32
+}
+pub fn Coord::corner(Self) -> Vec2
+pub fn Coord::from_position(Vec2) -> Self?
+pub fn Coord::saturating_from_position(Vec2) -> Self
+
+pub struct Decompressor {
+  buf : Array[Byte]
+  mut off : Int32
+  mut repeat : Int32
+}
+pub fn Decompressor::new(Array[Byte]) -> Self
+pub fn Decompressor::next(Self) -> Int32?
+
+#derive(@debug.Debug)
+pub(all) struct DimensionTransform {
+  transform : Transform
+  mut dimensions : Vec2
+}
+
+#derive(@debug.Debug)
+pub(all) struct EntityData {
+  kind : EntityKind
+  sub_kind : EntitySubKind
+  level : Int32
+  limited : Bool
+  override_can_fire_underwater : Bool
+  npc : Bool
+  lifespan : Ticks
+  reload : Ticks
+  speed : Velocity
+  length : Float
+  width : Float
+  draft : Altitude
+  mast : Altitude
+  depth : Altitude
+  radius : Float
+  inv_size : Float
+  damage : Float
+  anti_aircraft : Float
+  ram_damage : Float
+  torpedo_resistance : Float
+  stealth : Float
+  sensors : Sensors
+  armaments : FixedArray[Armament]
+  turrets : FixedArray[Turret]
+  exhausts : FixedArray[Exhaust]
+  label : String
+  link : String
+  range : Float
+  position_forward : Float
+  position_side : Float
+}
+pub fn EntityData::anti_aircraft_range(Self) -> Float
+pub fn EntityData::armament_transform(Self, FixedArray[Angle], Int32) -> Transform
+pub fn EntityData::camera_range(Self) -> Float
+pub fn EntityData::cavitation_speed(Self, Altitude) -> Velocity
+pub fn EntityData::dimensions(Self) -> Vec2
+pub fn EntityData::max_health(Self) -> Ticks
+pub fn EntityData::offset(Self) -> Vec2
+pub fn EntityData::radii(Self) -> FRange
+pub fn EntityData::resistance_to_subkind(Self, EntitySubKind) -> Float
+pub fn EntityData::update_turret_aim(Self, Transform, FixedArray[Angle], Vec2?, Float) -> Unit
+pub fn EntityData::visual_area(Self) -> Float
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum EntityKind {
+  Aircraft
+  Boat
+  Collectible
+  Decoy
+  Obstacle
+  Turret
+  Weapon
+}
+pub fn EntityKind::keep_alive(Self) -> TicksRange
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum EntitySubKind {
+  Battleship
+  Carrier
+  Corvette
+  Cruiser
+  Depositor
+  DepthCharge
+  Destroyer
+  Dreadnought
+  Dredger
+  Heli
+  Hovercraft
+  Icebreaker
+  Gun
+  Lcs
+  Mine
+  Minelayer
+  Missile
+  Mtb
+  MissileBoat
+  Pirate
+  Plane
+  Ram
+  Rocket
+  RocketTorpedo
+  Sam
+  Score
+  Shell
+  Sonar
+  Structure
+  Submarine
+  Tanker
+  Torpedo
+  Tree
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum EntityType {
+  Avenger
+  E4N
+  Harbin
+  Ka25
+  Kingfisher
+  Seahawk
+  SuperEtendard
+  SuperFrelon
+  Akula
+  ArleighBurke
+  Bismarck
+  Buyan
+  Clemenceau
+  Dreadnought
+  Dredger
+  Espana
+  Essex
+  FairmileD
+  Fletcher
+  Freccia
+  Freedom
+  G5
+  Golf
+  Indiaman
+  Iowa
+  Kirov
+  Kolkata
+  Komar
+  Leander
+  Lublin
+  Momi
+  Montana
+  Moskva
+  Oberon
+  Ohio
+  Olympias
+  Osa
+  Pt34
+  Seawolf
+  Skipjack
+  Skjold
+  Tanker
+  TerryFox
+  TuoChiang
+  Town
+  Type055
+  Type212A
+  TypeViic
+  Visby
+  Yamato
+  Yasen
+  Zubr
+  Zumwalt
+  Barrel
+  Coin
+  Crate
+  Scrap
+  Brosok
+  Mk70
+  Acacia
+  Hq
+  OilPlatform
+  W100Mm
+  W2M3M
+  W38CmSkc34
+  W45Type94
+  W6Pounder
+  W88CmSkc35
+  A190
+  Ak130
+  Ansaldo
+  Bl6MkXxiii
+  Bl6MkXxiiiX3
+  Bofors57MmMk3
+  Crotale
+  Hpj38
+  Mark12
+  Mark12X2
+  Mark49
+  Mark51
+  Mark7
+  MarkBViii
+  Ogon
+  OtoMelara76Mm
+  RatepKomar
+  Shtorm
+  VickersMkH12In
+  W127X680MmR
+  W130X720MmR
+  W25X129MmR
+  W300X1400MmR
+  W380X1700MmR
+  W458X1980MmR
+  W57X441MmR
+  W76X636MmR
+  W82R
+  Asroc
+  Barak8
+  BrahMos
+  CannonBall
+  Depositor
+  Dm2A4
+  Essm
+  Exocet
+  Harpoon
+  Hq9
+  HsiungFengII
+  HsiungFengIII
+  Idas
+  Igla
+  Kalibr
+  Lrlap
+  Magic
+  Mark18
+  Mark48
+  Mark54
+  Mark8
+  Mark9
+  Mistral
+  Nsm
+  Of45
+  P15
+  P700
+  Rbs15
+  Rim116
+  Rpk6
+  S300
+  Set65
+  Tau2000
+  TC2N
+  Tomahawk
+  Torped45
+  Type53
+  V611
+  Vt1
+  Wz0839
+  Yj18
+}
+pub fn EntityType::all() -> FixedArray[Self]
+pub fn EntityType::can_spawn_as(Self, Int32, Bool) -> Bool
+pub fn EntityType::can_upgrade_to(Self, Self, Int32, Bool) -> Bool
+pub fn EntityType::data(Self) -> EntityData
+pub fn EntityType::from_index(Int32) -> Self?
+pub fn EntityType::reduced_lifespan(Self, Ticks) -> Ticks
+pub fn EntityType::sprite_name(Self) -> String
+pub fn EntityType::to_index(Self) -> Int32
+pub fn EntityType::to_name(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct Exhaust {
+  position_forward : Float
+  position_side : Float
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FRange {
+  start : Float
+  end : Float
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Guidance {
+  mut direction_target : Angle
+  mut velocity_target : Velocity
+}
+pub fn Guidance::Guidance(direction_target~ : Angle, velocity_target~ : Velocity) -> Self
+pub fn Guidance::new() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Mod {
+  data : Int32
+}
+pub fn Mod::from_bytes(Byte, Byte) -> Self
+pub fn Mod::new(RelativeCoord, Int32) -> Self
+pub fn Mod::to_bytes(Self) -> (Byte, Byte)
+pub fn Mod::to_coord_and_value(Self) -> (RelativeCoord, Int32)
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct RelativeCoord {
+  x : Int32
+  y : Int32
+}
+pub fn RelativeCoord::from_coord(Coord) -> Self
+
+#derive(@debug.Debug)
+pub(all) struct Sensor {
+  range : Float
+}
+pub fn Sensor::Sensor(Float) -> Self
+
+#derive(@debug.Debug)
+pub(all) struct Sensors {
+  visual : Sensor
+  radar : Sensor
+  sonar : Sensor
+}
+pub fn Sensors::any(Self) -> Bool
+pub fn Sensors::max_range(Self) -> Float
+
+#derive(@debug.Debug)
+pub(all) struct SerializedChunk {
+  is_update : Bool
+  bytes : Array[Byte]
+}
+
+pub struct Terrain {
+  chunks : FixedArray[FixedArray[Chunk?]]
+  mut updated : ChunkSet
+  generator : (Int32, Int32) -> Int32
+  mut now_tick : Int32
+  mut rng_state : UInt32
+}
+pub fn Terrain::at(Self, Coord) -> Int32
+pub fn Terrain::collides_with(Self, DimensionTransform, Altitude, Float) -> TerrainCollision?
+pub fn Terrain::iter_rect_or(Self, Coord, Int32, Int32, Int32) -> Array[Int32]
+pub fn Terrain::land_in_square(Self, Vec2, Float) -> Bool
+pub fn Terrain::max_world_radius() -> Float
+pub fn Terrain::modify(Self, TerrainMutation) -> Bool?
+pub fn Terrain::mut_chunk(Self, ChunkId) -> Chunk
+pub fn Terrain::new() -> Self
+pub fn Terrain::post_update(Self, Int32) -> Unit
+pub fn Terrain::pre_update(Self) -> Unit
+pub fn Terrain::sample(Self, Vec2) -> Altitude?
+pub fn Terrain::set_tick(Self, Int32) -> Unit
+pub fn Terrain::with_generator((Int32, Int32) -> Int32) -> Self
+
+#derive(@debug.Debug)
+pub(all) struct TerrainCollision {
+  max_altitude : Altitude
+  average_position : Vec2
+  highest_position : Vec2
+}
+
+#derive(@debug.Debug)
+pub(all) struct TerrainMutation {
+  position : Vec2
+  amount : Float
+  condition_start : Altitude
+  condition_end : Altitude
+  clamp_start : Altitude
+  clamp_end : Altitude
+}
+pub fn TerrainMutation::clamped(Vec2, Float, Altitude, Altitude) -> Self
+pub fn TerrainMutation::conditional(Vec2, Float, Altitude, Altitude) -> Self
+pub fn TerrainMutation::conditional_clamped(Vec2, Float, Altitude, Altitude, Altitude, Altitude) -> Self
+pub fn TerrainMutation::simple(Vec2, Float) -> Self
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Ticks(Int32)
+pub fn Ticks::every(Self, Self) -> Bool
+pub fn Ticks::from_repr(Int32) -> Self
+pub fn Ticks::from_secs(Float) -> Self
+pub fn Ticks::from_whole_millis(Int32) -> Self
+pub fn Ticks::from_whole_secs(Int32) -> Self
+pub fn Ticks::max(Self, Self) -> Self
+pub fn Ticks::min(Self, Self) -> Self
+pub fn Ticks::mul_float(Self, Float) -> Self
+pub fn Ticks::next(Self) -> Self
+pub fn Ticks::saturating_add(Self, Self) -> Self
+pub fn Ticks::saturating_sub(Self, Self) -> Self
+pub fn Ticks::to_secs(Self) -> Float
+pub fn Ticks::to_whole_secs(Self) -> Int32
+pub fn Ticks::wrapping_add(Self, Self) -> Self
+pub impl Add for Ticks
+pub impl Sub for Ticks
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TicksRange {
+  start : Ticks
+  end : Ticks
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Transform {
+  mut position : Vec2
+  mut direction : Angle
+  mut velocity : Velocity
+}
+pub fn Transform::apply_guidance(Self, EntityData, Guidance, Float, Float) -> Unit
+pub fn Transform::closest_point_on_keel_to(Self, Float, Vec2) -> Vec2
+pub fn Transform::do_kinematics(Self, Float) -> Unit
+pub fn Transform::from_position(Vec2) -> Self
+pub fn Transform::new() -> Self
+pub impl Add for Transform
+
+#derive(@debug.Debug)
+pub(all) struct Turret {
+  entity_type : EntityType?
+  position_forward : Float
+  position_side : Float
+  angle : Angle
+  speed : Angle
+  azimuth_fl : Angle
+  azimuth_fr : Angle
+  azimuth_bl : Angle
+  azimuth_br : Angle
+}
+pub fn Turret::position(Self) -> Vec2
+pub fn Turret::within_azimuth(Self, Angle) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Vec2 {
+  x : Float
+  y : Float
+}
+pub fn Vec2::abs(Self) -> Self
+pub fn Vec2::clamp_length_max(Self, Float) -> Self
+pub fn Vec2::distance(Self, Self) -> Float
+pub fn Vec2::distance_squared(Self, Self) -> Float
+pub fn Vec2::div_float(Self, Float) -> Self
+pub fn Vec2::dot(Self, Self) -> Float
+pub fn Vec2::is_finite(Self) -> Bool
+pub fn Vec2::length(Self) -> Float
+pub fn Vec2::length_squared(Self) -> Float
+pub fn Vec2::lerp(Self, Self, Float) -> Self
+pub fn Vec2::max(Self, Self) -> Self
+pub fn Vec2::min(Self, Self) -> Self
+pub fn Vec2::mul_float(Self, Float) -> Self
+pub fn Vec2::new(Float, Float) -> Self
+pub fn Vec2::normalize(Self) -> Self
+pub fn Vec2::normalize_or_zero(Self) -> Self
+pub fn Vec2::perp(Self) -> Self
+pub fn Vec2::perp_dot(Self, Self) -> Float
+pub fn Vec2::project_onto(Self, Self) -> Self
+pub fn Vec2::reject_from(Self, Self) -> Self
+pub fn Vec2::to_angle(Self) -> Angle
+pub fn Vec2::x_axis() -> Self
+pub fn Vec2::y_axis() -> Self
+pub fn Vec2::zero() -> Self
+pub impl Add for Vec2
+pub impl Div for Vec2
+pub impl Mul for Vec2
+pub impl Neg for Vec2
+pub impl Sub for Vec2
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Velocity(Int32)
+pub fn Velocity::abs(Self) -> Self
+pub fn Velocity::clamp(Self, Self, Self) -> Self
+pub fn Velocity::clamp_magnitude(Self, Self) -> Self
+pub fn Velocity::difference(Self, Self) -> Self
+pub fn Velocity::from_knots(Float) -> Self
+pub fn Velocity::from_mps(Float) -> Self
+pub fn Velocity::from_repr(Int32) -> Self
+pub fn Velocity::from_whole_cmps(Int32) -> Self
+pub fn Velocity::lerp(Self, Self, Float) -> Self
+pub fn Velocity::mul_float(Self, Float) -> Self
+pub fn Velocity::mul_ticks(Self, Ticks) -> Self
+pub fn Velocity::to_knots(Self) -> Float
+pub fn Velocity::to_mps(Self) -> Float
+pub impl Add for Velocity
+pub impl Neg for Velocity
+pub impl Sub for Velocity
+
+// Type aliases
+
+// Traits
