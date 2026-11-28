@@ -86,34 +86,35 @@ test "torpedo damages and sinks a target" {
 
 ///|
 fn torpedo_hit_body() -> Unit raise {
-  println("DEBUG torpedo_hit_body start")
   let world = make_test_world()
+  // Spawn the shooter.
   let player_id = PlayerId::human(1)
   let tuple = PlayerTuple::new(TempPlayer::new(player_id, None))
   world.players.insert(player_id, tuple)
-  // Target bot boat: a big ship straight ahead.
+  tuple.player.score = 100
+  let player_spawn = SpawnCommand::{
+    player_alias: Some("Tester"),
+    entity_type: @com.EntityType::G5,
+  }
+  assert_true(world.apply_command(player_id, CmdSpawn(player_spawn)) is None)
+
+  // Spawn a big target straight ahead.
   let target_id = PlayerId::bot(1)
   let target_tuple = PlayerTuple::new(TempPlayer::new(target_id, None))
   world.players.insert(target_id, target_tuple)
+  target_tuple.player.score = @com.level_to_score(7)
   let target_spawn = SpawnCommand::{
     player_alias: None,
     entity_type: @com.EntityType::Bismarck,
   }
-  // Give target score to be able to spawn Bismarck (level 7).
-  target_tuple.player.score = @com.level_to_score(7)
-  let ts_err = world.apply_command(target_id, CmdSpawn(target_spawn))
-  println("DEBUG target spawn err=\{Repr(ts_err)}")
-  println("DEBUG after target spawn: player alive=\{tuple.is_alive()} target alive=\{target_tuple.is_alive()}")
-  assert_true(ts_err is None)
+  assert_true(world.apply_command(target_id, CmdSpawn(target_spawn)) is None)
 
   let boat = get_player_boat(world, player_id)
-  println("DEBUG player boat=\{Repr(boat is Some(_))}")
-  guard boat is Some(e)
+  guard boat is Some(e) else { fail("shooter was not spawned") }
   let target = get_player_boat(world, target_id)
-  println("DEBUG target boat=\{Repr(target is Some(_))}")
-  guard target is Some(t)
+  guard target is Some(t) else { fail("target was not spawned") }
 
-  // Place target 500 m east of us, aim and fire a torpedo.
+  // Line the target up 500 m east and fire a torpedo at it.
   t.transform.position = e.transform.position + @com.Vec2::new(500.0, 0.0)
   t.transform.direction = @com.angle_pi
   let control = Control::{
@@ -129,10 +130,9 @@ fn torpedo_hit_body() -> Unit raise {
     fire: Some(0),
     pay: false,
   }
-  let fire_err = world.apply_command(player_id, CmdControl(control))
-  println("DEBUG fire err=\{Repr(fire_err)}")
-  assert_true(fire_err is None)
-  // Torpedo spawned.
+  assert_true(world.apply_command(player_id, CmdControl(control)) is None)
+
+  // A torpedo exists after firing.
   let mut found_torpedo = false
   for entry in world.entities.iter_all() {
     let (_, entity) = entry
@@ -141,17 +141,19 @@ fn torpedo_hit_body() -> Unit raise {
     }
   }
   assert_true(found_torpedo)
-  // Direct hit test: place a torpedo 60 m from the target heading at it.
+
+  // A torpedo placed 60 m from the target, heading at it, must damage the hull.
   let torpedo = Entity::new(@com.EntityType::Type53, e.player)
-  torpedo.transform.position = t.transform.position + t.transform.direction.to_vec().mul_float(60.0)
+  torpedo.transform.position = t.transform.position +
+    t.transform.direction.to_vec().mul_float(60.0)
   torpedo.transform.direction = t.transform.direction + @com.angle_pi
   torpedo.transform.velocity = @com.Velocity::from_mps(14.0)
   torpedo.guidance.velocity_target = @com.Velocity::from_mps(14.0)
   torpedo.altitude = @com.altitude_zero
   world.add(torpedo)
-  // Run 20 seconds: torpedo hits and damages the ship.
+
   let mut target_ticks = t.ticks.0
-  for __j = 0; __j < 200; __j = __j + 1 {
+  for i = 0; i < 200; i = i + 1 {
     world.update(@com.Ticks::from_repr(1))
     match get_player_boat(world, target_id) {
       Some(t2) =>

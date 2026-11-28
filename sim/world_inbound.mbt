@@ -179,7 +179,6 @@ pub fn World::apply_spawn(
   let boat = Entity::new(spawn.entity_type, Some(tuple))
   boat.transform.position = spawn_position
   let spawned = self.spawn_here_or_nearby(boat, spawn_radius, exclusion_zone)
-  println("DEBUG apply_spawn: spawned=\{spawned} type=\{spawn.entity_type.to_name()} pos=\{boat.transform.position.x},\{boat.transform.position.y}")
   if spawned {
     None
   } else {
