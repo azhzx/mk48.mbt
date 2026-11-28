@@ -11,18 +11,31 @@ licensed under **AGPL-3.0-or-later**. Original game design, entities, and art as
 
 ## Status
 
-Work in progress. Planned milestones:
+The simulation core is ported and covered by **343 tests** (`moon test`, all passing), and a
+playable browser client ships in `web/static/` — deployed at <https://i2pl.com/mk48/>.
 
-1. **M1** — Core primitives (fixed-point `Ticks`/`Velocity`/`Altitude`, transforms) and the
-   full ~160-entry entity database, generated from the original Rust source with a
-   MoonBit code generator.
-2. **M2** — Chunked terrain: 4-bit packed heightmap, altitude LUT, bicubic sampling,
-   Hilbert-curve RLE codec, SuperSimplex fractal generation.
-3. **M3** — Headless simulation: physics, pairwise interactions, mutation queue, economy,
-   visibility model, bot AI.
-4. **M4** — Browser client (wasm + Canvas 2D, reusing the original sprite atlas): playable
-   single-player against bots.
-5. **M5** — Polish: particles, sound effects.
+- **common** — fixed-point primitives, vectors/transforms, terrain (noise, chunks, Hilbert),
+  the generated entity database, sensors/armaments/turrets.
+- **sim** — world state, entities and extensions, physics and collisions, mutation queue,
+  spawning, inbound command validation, bots, deterministic RNG and the noise port.
+- **web/static** — the playable client: WebGL2 renderer using the upstream shaders and assets,
+  the same algorithms in JS, desktop + touch controls, HUD.
+- **client/** and **web/main.mbt** — MoonBit client scaffolding; the MoonBit → WASM browser
+  build is still work in progress, see [PORT_STATUS.md](PORT_STATUS.md).
+
+## Quick start
+
+```bash
+moon test                       # run the whole suite
+moon build --target wasm        # build the MoonBit packages (CLI demo)
+python3 -m http.server 8080 --directory web/static   # play the browser client
+```
+
+Documentation: [docs/architecture.md](docs/architecture.md) ·
+[docs/porting-notes.md](docs/porting-notes.md) ·
+[docs/web-client.md](docs/web-client.md) ·
+[docs/testing.md](docs/testing.md) ·
+[PORT_STATUS.md](PORT_STATUS.md) (fidelity log: verified / deliberately different / missing).
 
 ## Layout
 

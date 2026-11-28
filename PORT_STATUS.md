@@ -294,6 +294,26 @@ These still differ from mk48.io and are the honest gap list:
 - settings/help dialogs, ad flows
 - skins: this upstream tree ships no skin atlases
 
+## Tests
+
+`moon test` runs **343 tests** (262 in `common`, 81 in `sim`), all deterministic:
+
+| suite | tests | coverage |
+|---|---|---|
+| `common/scalar_test.mbt` | 75 | angle/ticks/altitude/velocity conversions and wrapping |
+| `common/math_test.mbt` | 51 | vectors, transforms, guidance, keel queries, range mapping |
+| `common/entity_data_test.mbt` | 48 | data-table invariants, spawn/upgrade rules, turret azimuths |
+| `common/terrain_api_test.mbt` | 34 | terrain sampling, mutations, chunk codec/sets, RLE, mods |
+| `common/core_wbtest.mbt` | 39 | internal fixed-point representation |
+| `common/terrain_wbtest.mbt` | 13 | chunk internals and regeneration |
+| `common/hilbert_wbtest.mbt` | 2 | Hilbert ordering |
+| `sim/world_test.mbt` | 39 | world/arena/player APIs, RNG, loot, borders, collisions |
+| `sim/entity_wbtest.mbt` | 35 | health model, extensions, mutations, turret aiming |
+| `sim/sim_wbtest.mbt` | 5 | end-to-end spawn/drive/fire/torpedo/determinism/bots |
+| `sim/noise_test.mbt` | 2 | noise reference values |
+
+Docs live in [docs/](docs/): architecture, porting notes, the web client and testing guide.
+
 ## Debug URL params
 
 `?play=1` · `?ship=fletcher` · `?zoom=0.3` · `?x=`/`?y=` · `?score=4000` ·
