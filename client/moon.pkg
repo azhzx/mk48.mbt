@@ -1,0 +1,6 @@
+// Browser client (wasm): rendering, interpolation, input.
+// Corresponds to the `client` crate of the original Rust project.
+import {
+  "azhzx/mk48/common" @com,
+  "azhzx/mk48/sim",
+}
