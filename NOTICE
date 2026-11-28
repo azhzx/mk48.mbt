@@ -1,0 +1,23 @@
+NOTICE — provenance of assets and algorithms
+
+This project is a derivative work of mk48.io
+(https://github.com/SoftbearStudios/mk48, © Softbear Inc., AGPL-3.0-or-later).
+
+Copied/derived material:
+  web/static/shaders/background.vert, background.frag, sprite.vert, sprite.frag
+      -> copied verbatim from client/src/shaders/
+  web/static/data/sprites_webgl.png, sprites_normal_webgl.png, sprites_webgl.json
+      -> client/data/ (ship/weapon/effect sprite atlas + UV table)
+  web/static/data/textures.png
+      -> client/data/ (sand/grass/snow/wave detail channels)
+  web/static/data/entities.json
+      -> common/src/entities.json (entity stats)
+  web/static/js/noise.js
+      -> port of server/src/noise.rs + the `noise` crate SuperSimplex (2D),
+         including rand_xorshift/rand 0.8.5 permutation-table construction
+  web/static/js/gl.js
+      -> WebGL2 re-implementation of kodiak's background/sprite layers, with the
+         same matrices (Camera2d::View, TerrainView::world_space_to_uv_space) and
+         the same shader #defines
+
+The whole derivative remains licensed AGPL-3.0-or-later; see LICENSE_AGPL.

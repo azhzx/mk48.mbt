@@ -1,0 +1,20 @@
+mk48.mbt - AGPL-3.0 许可证移植版本
+
+本项目是基于 Softbear Studios 的 mk48.io 创建的衍生作品
+原始项目: https://github.com/SoftbearStudios/mk48
+原始许可证: AGPL-3.0 或更高版本
+
+根据 AGPL-3.0 许可证条款：
+1. 本移植版本保持相同的 AGPL-3.0 许可证
+2. 源代码对所有用户开放
+3. 任何修改或衍生作品必须在同样许可证下发布
+4. 必须保留原作者的版权声明
+
+原始版权所有权: © Softbear, Inc.
+源代码地址: https://github.com/SoftbearStudios/mk48
+
+本移植版本的修改:
+- 从 Rust + WebAssembly 转换为 JavaScript + Canvas
+- 保留原版的所有游戏逻辑和资源
+- 完全忠实于原版的物理系统、地形生成和UI设计
+- 使用原版的纹理和精灵资源
