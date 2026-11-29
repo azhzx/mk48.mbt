@@ -1828,6 +1828,8 @@ class Game {
       const r2 = range * range;
       for (const a of aircraft) {
         if (a.dead) continue;
+        // never shoot down your own aircraft (this also killed freshly launched ones)
+        if (a.owner === b.id) continue;
         const dx = a.pos[0] - b.pos[0], dy = a.pos[1] - b.pos[1];
         const d2 = dx * dx + dy * dy;
         if (d2 > r2) continue;
