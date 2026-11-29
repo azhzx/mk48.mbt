@@ -2,13 +2,120 @@
 package "azhzx/mk48/client"
 
 // Values
+pub fn canvas_by_id(String) -> Canvas
+
+pub fn canvas_context(Canvas) -> WebGL2
+
+pub fn canvas_height(Canvas) -> Int32
+
+pub fn canvas_resize(Canvas, Int32, Int32) -> Unit
+
+pub fn canvas_width(Canvas) -> Int32
+
 pub fn find_sprite(String) -> Sprite?
 
+pub fn gl_attach(WebGL2, GlHandle, GlHandle) -> Unit
+
+pub fn gl_attrib(WebGL2, GlHandle, String) -> Int32
+
+pub fn gl_attrib_pointer(WebGL2, Int32, Int32, Int32, Int32) -> Unit
+
+pub fn gl_bind_buffer(WebGL2, GlHandle) -> Unit
+
+pub fn gl_bind_texture(WebGL2, GlHandle) -> Unit
+
+pub fn gl_blend(WebGL2) -> Unit
+
+pub fn gl_buffer(WebGL2) -> GlHandle
+
+pub fn gl_buffer_data_csv(WebGL2, String) -> Unit
+
+pub fn gl_clear(WebGL2, Double, Double, Double) -> Unit
+
+pub fn gl_compile_shader(WebGL2, GlHandle) -> Unit
+
+pub fn gl_create_program(WebGL2) -> GlHandle
+
+pub fn gl_create_shader(WebGL2, Int32) -> GlHandle
+
+pub fn gl_draw_arrays(WebGL2, Int32, Int32) -> Unit
+
+pub fn gl_link(WebGL2, GlHandle) -> Unit
+
+pub fn gl_program_log(WebGL2, GlHandle) -> String
+
+pub fn gl_program_ok(WebGL2, GlHandle) -> Bool
+
+pub fn gl_shader_log(WebGL2, GlHandle) -> String
+
+pub fn gl_shader_ok(WebGL2, GlHandle) -> Bool
+
+pub fn gl_shader_source(WebGL2, GlHandle, String) -> Unit
+
+pub fn gl_texture(WebGL2) -> GlHandle
+
+pub fn gl_texture_from_image(WebGL2, ImageEl) -> Unit
+
+pub fn gl_uniform(WebGL2, GlHandle, String) -> GlHandle
+
+pub fn gl_uniform1f(WebGL2, GlHandle, Double) -> Unit
+
+pub fn gl_uniform1i(WebGL2, GlHandle, Int32) -> Unit
+
+pub fn gl_uniform2f(WebGL2, GlHandle, Double, Double) -> Unit
+
+pub fn gl_uniform4f(WebGL2, GlHandle, Double, Double, Double, Double) -> Unit
+
+pub fn gl_use(WebGL2, GlHandle) -> Unit
+
+pub fn gl_vertex_count_const() -> Int32
+
+pub fn gl_viewport(WebGL2, Int32, Int32) -> Unit
+
+pub fn handle_is_null(GlHandle) -> Bool
+
+pub fn image_by_id(String) -> ImageEl
+
+pub fn image_ready(ImageEl) -> Bool
+
+pub fn now_ms() -> Double
+
+pub fn push_quad(StringBuilder, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit
+
+pub fn raf((Double) -> Unit) -> Unit
+
 pub let sprites : Array[Sprite]
+
+pub fn window_height() -> Int32
+
+pub fn window_width() -> Int32
 
 // Errors
 
 // Types and methods
+type Canvas
+
+type GlHandle
+
+type ImageEl
+
+pub struct Renderer {
+  canvas : Canvas
+  gl : WebGL2
+  program : GlHandle
+  attr_pos : Int32
+  attr_uv : Int32
+  uni_view : GlHandle
+  uni_camera : GlHandle
+  uni_tex : GlHandle
+  uni_tint : GlHandle
+  buffer : GlHandle
+}
+pub fn Renderer::begin_frame(Self, Int32, Int32) -> Unit
+pub fn Renderer::draw(Self, Int32, Int32, Float, Float, Float, String, Int32) -> Unit
+pub fn Renderer::new(Canvas) -> Self
+pub fn Renderer::upload_atlas(Self, ImageEl) -> Unit
+
 pub(all) struct Sprite {
   name : String
   u0 : Float
@@ -18,6 +125,8 @@ pub(all) struct Sprite {
   aspect : Float
 }
 pub fn Sprite::uv_rect(Self) -> (Float, Float, Float, Float)
+
+type WebGL2
 
 // Type aliases
 

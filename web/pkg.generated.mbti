@@ -2,13 +2,12 @@
 package "azhzx/mk48/web"
 
 // Values
-pub fn game_loop() -> Unit
-
 pub fn start() -> Unit
 
 // Errors
 
 // Types and methods
+type App
 
 // Type aliases
 

@@ -1,0 +1,229 @@
+// Minimal WebGL2 / DOM bindings for the MoonBit client.
+//
+// Every function here is a thin wrapper over the browser API; all game logic
+// stays in MoonBit (common/sim/client), and this file is the only place that
+// knows about the host.
+
+///|
+type Canvas
+
+///|
+type WebGL2
+
+///|
+type GlHandle
+
+///|
+type ImageEl
+
+///|
+pub extern "js" fn canvas_by_id(id : String) -> Canvas =
+  #| (id) => document.getElementById(id)
+
+///|
+pub extern "js" fn canvas_context(c : Canvas) -> WebGL2 =
+  #| (c) => c.getContext("webgl2", { alpha: false, antialias: false, depth: true })
+
+///|
+pub extern "js" fn canvas_width(c : Canvas) -> Int =
+  #| (c) => c.width
+
+///|
+pub extern "js" fn canvas_height(c : Canvas) -> Int =
+  #| (c) => c.height
+
+///|
+pub extern "js" fn canvas_resize(c : Canvas, w : Int, h : Int) -> Unit =
+  #| (c, w, h) => { c.width = w; c.height = h }
+
+///|
+pub extern "js" fn now_ms() -> Double =
+  #| () => performance.now()
+
+///|
+pub extern "js" fn raf(cb : (Double) -> Unit) -> Unit =
+  #| (cb) => requestAnimationFrame((t) => cb(t))
+
+// ---------------------------------------------------------------- shaders
+
+///|
+pub extern "js" fn gl_create_shader(gl : WebGL2, kind : Int) -> GlHandle =
+  #| (gl, kind) => gl.createShader(kind)
+
+///|
+pub extern "js" fn gl_shader_source(gl : WebGL2, sh : GlHandle, src : String) -> Unit =
+  #| (gl, sh, src) => gl.shaderSource(sh, src)
+
+///|
+pub extern "js" fn gl_compile_shader(gl : WebGL2, sh : GlHandle) -> Unit =
+  #| (gl, sh) => gl.compileShader(sh)
+
+///|
+pub extern "js" fn gl_shader_ok(gl : WebGL2, sh : GlHandle) -> Bool =
+  #| (gl, sh) => gl.getShaderParameter(sh, gl.COMPILE_STATUS)
+
+///|
+pub extern "js" fn gl_shader_log(gl : WebGL2, sh : GlHandle) -> String =
+  #| (gl, sh) => String(gl.getShaderInfoLog(sh))
+
+///|
+pub extern "js" fn gl_create_program(gl : WebGL2) -> GlHandle =
+  #| (gl) => gl.createProgram()
+
+///|
+pub extern "js" fn gl_attach(gl : WebGL2, p : GlHandle, sh : GlHandle) -> Unit =
+  #| (gl, p, sh) => gl.attachShader(p, sh)
+
+///|
+pub extern "js" fn gl_link(gl : WebGL2, p : GlHandle) -> Unit =
+  #| (gl, p) => gl.linkProgram(p)
+
+///|
+pub extern "js" fn gl_program_ok(gl : WebGL2, p : GlHandle) -> Bool =
+  #| (gl, p) => gl.getProgramParameter(p, gl.LINK_STATUS)
+
+///|
+pub extern "js" fn gl_program_log(gl : WebGL2, p : GlHandle) -> String =
+  #| (gl, p) => String(gl.getProgramInfoLog(p))
+
+///|
+pub extern "js" fn gl_use(gl : WebGL2, p : GlHandle) -> Unit =
+  #| (gl, p) => gl.useProgram(p)
+
+///|
+pub extern "js" fn gl_attrib(gl : WebGL2, p : GlHandle, name : String) -> Int =
+  #| (gl, p, name) => gl.getAttribLocation(p, name)
+
+///|
+pub extern "js" fn gl_uniform(gl : WebGL2, p : GlHandle, name : String) -> GlHandle =
+  #| (gl, p, name) => gl.getUniformLocation(p, name)
+
+// ---------------------------------------------------------------- buffers
+
+///|
+pub extern "js" fn gl_buffer(gl : WebGL2) -> GlHandle =
+  #| (gl) => gl.createBuffer()
+
+///|
+pub extern "js" fn gl_bind_buffer(gl : WebGL2, b : GlHandle) -> Unit =
+  #| (gl, b) => gl.bindBuffer(gl.ARRAY_BUFFER, b)
+
+///|
+pub extern "js" fn gl_buffer_data_csv(gl : WebGL2, csv : String) -> Unit =
+  #| (gl, csv) => {
+  #|   const parts = csv.length === 0 ? [] : csv.split(",");
+  #|   const a = new Float32Array(parts.length);
+  #|   for (let i = 0; i < parts.length; i++) a[i] = +parts[i];
+  #|   gl.bufferData(gl.ARRAY_BUFFER, a, gl.DYNAMIC_DRAW);
+  #| }
+
+///|
+pub extern "js" fn gl_attrib_pointer(
+  gl : WebGL2,
+  loc : Int,
+  size : Int,
+  stride : Int,
+  offset : Int,
+) -> Unit =
+  #| (gl, loc, size, stride, offset) => {
+  #|   gl.enableVertexAttribArray(loc);
+  #|   gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, offset * 4);
+  #| }
+
+// ---------------------------------------------------------------- textures
+
+///|
+pub extern "js" fn gl_texture(gl : WebGL2) -> GlHandle =
+  #| (gl) => gl.createTexture()
+
+///|
+pub extern "js" fn gl_bind_texture(gl : WebGL2, t : GlHandle) -> Unit =
+  #| (gl, t) => gl.bindTexture(gl.TEXTURE_2D, t)
+
+///|
+pub extern "js" fn gl_texture_from_image(gl : WebGL2, img : ImageEl) -> Unit =
+  #| (gl, img) => {
+  #|   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  #|   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  #|   gl.generateMipmap(gl.TEXTURE_2D);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  #| }
+
+///|
+pub extern "js" fn image_by_id(id : String) -> ImageEl =
+  #| (id) => document.getElementById(id)
+
+///|
+pub extern "js" fn image_ready(img : ImageEl) -> Bool =
+  #| (img) => img.complete && img.naturalWidth > 0
+
+// ---------------------------------------------------------------- uniforms
+
+///|
+pub extern "js" fn gl_uniform2f(gl : WebGL2, loc : GlHandle, x : Double, y : Double) -> Unit =
+  #| (gl, loc, x, y) => gl.uniform2f(loc, x, y)
+
+///|
+pub extern "js" fn gl_uniform1f(gl : WebGL2, loc : GlHandle, x : Double) -> Unit =
+  #| (gl, loc, x) => gl.uniform1f(loc, x)
+
+///|
+pub extern "js" fn gl_uniform4f(
+  gl : WebGL2,
+  loc : GlHandle,
+  x : Double,
+  y : Double,
+  z : Double,
+  w : Double,
+) -> Unit =
+  #| (gl, loc, x, y, z, w) => gl.uniform4f(loc, x, y, z, w)
+
+///|
+pub extern "js" fn gl_uniform1i(gl : WebGL2, loc : GlHandle, x : Int) -> Unit =
+  #| (gl, loc, x) => gl.uniform1i(loc, x)
+
+// ---------------------------------------------------------------- state
+
+///|
+pub extern "js" fn gl_viewport(gl : WebGL2, w : Int, h : Int) -> Unit =
+  #| (gl, w, h) => gl.viewport(0, 0, w, h)
+
+///|
+pub extern "js" fn gl_clear(gl : WebGL2, r : Double, g : Double, b : Double) -> Unit =
+  #| (gl, r, g, b) => {
+  #|   gl.clearColor(r, g, b, 1.0);
+  #|   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  #| }
+
+///|
+pub extern "js" fn gl_blend(gl : WebGL2) -> Unit =
+  #| (gl) => {
+  #|   gl.enable(gl.BLEND);
+  #|   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  #| }
+
+///|
+pub extern "js" fn gl_draw_arrays(gl : WebGL2, first : Int, count : Int) -> Unit =
+  #| (gl, first, count) => {
+  #|   gl.drawArrays(gl.TRIANGLES, first, count);
+
+  #| }
+
+///|
+pub extern "js" fn gl_vertex_count_const() -> Int =
+  #| () => 0
+
+///|
+pub extern "js" fn window_width() -> Int =
+  #| () => window.innerWidth
+
+///|
+pub extern "js" fn window_height() -> Int =
+  #| () => window.innerHeight
+
+///|
+pub extern "js" fn handle_is_null(h : GlHandle) -> Bool =
+  #| (h) => h === null

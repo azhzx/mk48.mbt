@@ -1,0 +1,13 @@
+import {
+  "azhzx/mk48/common" @com,
+  "azhzx/mk48/sim",
+  "azhzx/mk48/client",
+}
+
+pkgtype(kind: "executable")
+
+options(
+  "link": {
+    "js": { "exports": ["start"], "format": "esm" },
+  },
+)
