@@ -366,6 +366,22 @@ class Game {
     for (const [from, to] of Object.entries(SPRITE_ALIASES)) {
       if (this.spriteIndex[to] && !this.spriteIndex[from]) this.spriteIndex[from] = this.spriteIndex[to];
     }
+    // The atlas stores shells as a few pixels; remember the biggest sprite per sub-kind
+    // so the armament buttons can show a recognisable model instead of a sliver.
+    this.bestSpriteBySubkind = {};
+    for (const [key, d] of Object.entries(ents)) {
+      if (d.kind !== 'weapon' && d.kind !== 'aircraft' && d.kind !== 'decoy') continue;
+      const info = this.spriteIndex[String(key).toLowerCase()];
+      if (!info) continue;
+      const u = info.uvs;
+      const w = (Math.max(u[0][0], u[2][0]) - Math.min(u[0][0], u[2][0])) * 4096;
+      const h = (Math.max(u[0][1], u[2][1]) - Math.min(u[0][1], u[2][1])) * 2048;
+      const area = w * h;
+      const sk = d.subkind || 'weapon';
+      if (!this.bestSpriteBySubkind[sk] || area > this.bestSpriteBySubkind[sk].area) {
+        this.bestSpriteBySubkind[sk] = { info, area, w, h };
+      }
+    }
     this.renderer = new Mk48Renderer(this.canvas);
     await this.renderer.loadShaders();
     if (this._loading) this._loading.imgStarted = true;
@@ -853,6 +869,8 @@ class Game {
     if (this.audio) this.audio.resume();
     document.body.classList.add('playing');
     this.state = 'playing';
+    this.aircraft = null;
+    this.ship = null;
     this.stickAim = null;
     this.holding = false;
     this.fireHeld = false;
@@ -1204,6 +1222,19 @@ class Game {
       // No input keeps the current speed: the hull cruises (hold S / ↓ to brake).
       let targetVel = p.velSpeed;
 
+      const isAir = p.kind === 'aircraft';
+      if (isAir) {
+        // aircraft always fly: steer toward the cursor at cruise speed
+        p.altitudeTarget = 8;
+        this.updateAltitude(p, dt);
+        if (mouse) targetDir = Math.atan2(mouse[1] - p.pos[1], mouse[0] - p.pos[0]);
+        targetVel = maxSpeed;
+        if (this.input.space || this.fireHeld) this.fire();
+        this.applyGuidance(p, targetDir, targetVel, dt);
+        this.doKinematics(p, dt);
+        p.reloadTimer = Math.max(0, (p.reloadTimer || 0) - dt);
+      }
+
       // WASD joystick (game.rs Joystick::try_from_keyboard_state)
       const jx = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
       const jy = (this.input.up ? 1 : 0) - (this.input.down ? 1 : 0);
@@ -1221,15 +1252,17 @@ class Game {
         targetVel = t * maxSpeed;
       }
 
-      // space / E hold = keep firing (reload gates the rate)
-      if (this.input.space || this.fireHeld) this.fire();
+      if (!isAir) {
+        // space / E hold = keep firing (reload gates the rate)
+        if (this.input.space || this.fireHeld) this.fire();
 
-      this.applyGuidance(p, targetDir, targetVel, dt);
-      this.doKinematics(p, dt);
-      this.applyTerrainCollision(p, dt);
+        this.applyGuidance(p, targetDir, targetVel, dt);
+        this.doKinematics(p, dt);
+        this.applyTerrainCollision(p, dt);
+      }
 
       // Submarines dive/surface: altitude_target is Altitude::MIN when submerged.
-      if (boatData.subkind === 'submarine') {
+      if (!isAir && boatData.subkind === 'submarine') {
         const targetAlt = p.submerge ? -8 : 0;
         const rate = 5.0 * dt;                        // apply_altitude_target(..., 5.0, delta)
         if (p.altitude < targetAlt) p.altitude = Math.min(targetAlt, p.altitude + rate);
@@ -1237,7 +1270,7 @@ class Game {
       }
 
       // Turret aiming (client-side smoothing, like contact.turrets() interpolation)
-      if (mouse && boatData.turrets) {
+      if (!isAir && mouse && boatData.turrets) {
         boatData.turrets.forEach((t, i) => {
           const want = wrapAngle(Math.atan2(mouse[1] - p.pos[1], mouse[0] - p.pos[0]) - p.direction);
           const cur = p.turretAngles[i];
@@ -1251,7 +1284,7 @@ class Game {
       }
 
       // Wake particles from exhausts (game.rs)
-      if (Math.abs(p.velSpeed) > 1.5 && boatData.exhausts) {
+      if (!isAir && Math.abs(p.velSpeed) > 1.5 && boatData.exhausts) {
         const rate = Math.min(Math.abs(p.velSpeed) / maxSpeed, 1) * 30 * dt;
         let n = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0);
         const c = Math.cos(p.direction), s = Math.sin(p.direction);
@@ -1297,8 +1330,20 @@ class Game {
           e.hp = Math.min(e.maxHp, e.hp + heal * dt);
         }
       }
-      if (e === p) continue;
-      if (e.kind === 'boat' || e.kind === 'aircraft') this.updateBot(e, dt);
+      if (e === p) {
+        // a piloted aircraft runs out of fuel like any other
+        if (e.kind === 'aircraft' && e.humanPilot) {
+          e.lifespan -= dt;
+          if (e.lifespan <= 0) {
+            const ship = this.ship;
+            this.remove(e);
+            if (ship && !ship.dead) this.returnToShip();
+          }
+        }
+        continue;
+      }
+      if (e.kind === 'boat') this.updateBot(e, dt);
+      else if (e.kind === 'aircraft') this.updateBot(e, dt);
       else if (e.kind === 'weapon') {
         this.updateWeapon(e, dt);
         e.lifespan -= dt;
@@ -1420,6 +1465,37 @@ class Game {
       out.push({ a: [sx, sy], b: t.end, widthA: t.width, widthB: t.width, alphaA: alpha0, alphaB: alpha1 });
     }
     return out;
+  }
+
+  // Give the player control of a freshly launched aircraft and remember the ship.
+  controlAircraft(aircraft, ship) {
+    if (!aircraft || aircraft.dead) return;
+    this.aircraft = aircraft;
+    this.ship = ship;
+    ship.isPlayer = false;               // the hull is left drifting on its own
+    ship.velSpeed = 0;
+    aircraft.isPlayer = true;
+    aircraft.owner = aircraft.owner || ship.id;
+    aircraft.altitudeTarget = 8;
+    aircraft.humanPilot = true;
+    this.player = aircraft;
+    this.camera = aircraft.pos.slice();
+    this.selectedArmament = null;
+    this.addChat('Server', 'Piloting ' + (aircraft.data.label || aircraft.typeKey) +
+      ' — return to your ship when it lands');
+  }
+
+  // Hand control back to the ship (aircraft expired or was recalled).
+  returnToShip() {
+    const ship = this.ship;
+    this.aircraft = null;
+    if (ship && !ship.dead) {
+      ship.isPlayer = true;
+      this.player = ship;
+      this.camera = ship.pos.slice();
+      this.ship = null;
+      this.selectedArmament = null;
+    }
   }
 
   // entity.rs apply_altitude_target(): move altitude toward the target at a rate
@@ -1708,6 +1784,8 @@ class Game {
     }
     this.entities.set(t.id, t);
     if (this.debugStats) { this.debugStats.fired++; if (!p.isPlayer) this.debugStats.botFire++; }
+    // A rotating-wing/plane launch puts the player in the aircraft, as upstream does.
+    if (p.isPlayer && wd.kind === 'aircraft') this.controlAircraft(t, p);
     // audio (armament.rs / interpolated_contact.rs)
     const dist = this.player ? Math.hypot(this.player.pos[0] - t.pos[0], this.player.pos[1] - t.pos[1]) : 0;
     const vol = AudioSprite.volumeAt(dist);
