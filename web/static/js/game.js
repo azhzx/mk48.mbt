@@ -366,22 +366,6 @@ class Game {
     for (const [from, to] of Object.entries(SPRITE_ALIASES)) {
       if (this.spriteIndex[to] && !this.spriteIndex[from]) this.spriteIndex[from] = this.spriteIndex[to];
     }
-    // The atlas stores shells as a few pixels; remember the biggest sprite per sub-kind
-    // so the armament buttons can show a recognisable model instead of a sliver.
-    this.bestSpriteBySubkind = {};
-    for (const [key, d] of Object.entries(ents)) {
-      if (d.kind !== 'weapon' && d.kind !== 'aircraft' && d.kind !== 'decoy') continue;
-      const info = this.spriteIndex[String(key).toLowerCase()];
-      if (!info) continue;
-      const u = info.uvs;
-      const w = (Math.max(u[0][0], u[2][0]) - Math.min(u[0][0], u[2][0])) * 4096;
-      const h = (Math.max(u[0][1], u[2][1]) - Math.min(u[0][1], u[2][1])) * 2048;
-      const area = w * h;
-      const sk = d.subkind || 'weapon';
-      if (!this.bestSpriteBySubkind[sk] || area > this.bestSpriteBySubkind[sk].area) {
-        this.bestSpriteBySubkind[sk] = { info, area, w, h };
-      }
-    }
     this.renderer = new Mk48Renderer(this.canvas);
     await this.renderer.loadShaders();
     if (this._loading) this._loading.imgStarted = true;
@@ -2657,12 +2641,24 @@ class Game {
         const turretType = p.data.turrets[firstArm.turret].type;
         if (turretType) iconKey = String(turretType).toLowerCase();
       }
+      const spriteSize = (sp) => {
+        const u = sp.uvs;
+        return [
+          (Math.max(u[0][0], u[2][0]) - Math.min(u[0][0], u[2][0])) * 4096,
+          (Math.max(u[0][1], u[2][1]) - Math.min(u[0][1], u[2][1])) * 2048,
+        ];
+      };
       let info = this.spriteIndex[iconKey];
       if (info) {
-        const u0 = info.uvs;
-        const wpx = (Math.max(u0[0][0], u0[2][0]) - Math.min(u0[0][0], u0[2][0])) * 4096;
-        const hpx = (Math.max(u0[0][1], u0[2][1]) - Math.min(u0[0][1], u0[2][1])) * 2048;
-        if (iconKey !== g.type && (wpx < 4 || hpx < 4)) info = this.spriteIndex[g.type];
+        let [wpx, hpx] = spriteSize(info);
+        if (iconKey !== g.type && Math.min(wpx, hpx) < 2.5) {
+          // the mount has no usable art either: fall back to this weapon's own sprite
+          info = this.spriteIndex[g.type];
+          if (info) [wpx, hpx] = spriteSize(info);
+        }
+        // Never borrow another weapon's model: its art would imply the wrong weapon.
+        // A few-pixel shell/missile sprite is drawn as the weapon name instead.
+        if (info && Math.min(wpx, hpx) < 2.5) info = null;
       }
       const label = (this.entitiesData[g.type] && this.entitiesData[g.type].label) || g.type;
       const selected = this.selectedArmament === g.type ? ' selected' : '';
@@ -2679,7 +2675,8 @@ class Game {
           'background-size:' + (atlasW * scale) + 'px ' + (atlasH * scale) + 'px;' +
           'background-position:' + (-x0 * scale) + 'px ' + (-y0 * scale) + 'px;"></div>';
       } else {
-        icon = '<div class="icon">' + label + '</div>';
+        const short = String(label).split(/[\s(]/)[0].slice(0, 9);
+        icon = '<div class="icon text">' + short + '</div>';
       }
       return '<div class="armament' + selected + empty + '" data-type="' + g.type + '" title="' + label + '">' +
         icon + '<span class="count">' + g.ready + '/' + g.total + '</span></div>';
