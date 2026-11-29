@@ -13,6 +13,7 @@ struct App {
   mut cam_x : Float
   mut cam_y : Float
   mut zoom : Float
+  mut selected : String
   mut atlas_tex : @client.GlHandle
   mut terrain_tex : @client.GlHandle
 }
@@ -36,6 +37,22 @@ fn player_index(app : App) -> @sim.EntityIndex? {
 
 ///|
 fn mouse_world(app : App) -> @com.Vec2 {
+  match player_index(app) {
+    Some(idx) => {
+      let boat = app.world.entities.index(idx)
+      @client.set_html("weapons", armament_html(app, boat))
+      @client.set_html("upgrade", upgrade_html(app))
+      @client.show("menu", false)
+    }
+    None => {
+      @client.set_html("ships", spawn_html())
+      @client.show("menu", true)
+    }
+  }
+  let act = @client.take_click()
+  if act.length() > 0 {
+    handle_click(app, act)
+  }
   let w = @client.canvas_width(app.canvas)
   let h = @client.canvas_height(app.canvas)
   let mx : Float = Float::from_int(@client.mouse_x()) - Float::from_int(w) / 2.0
@@ -188,19 +205,14 @@ pub fn start() -> Unit {
     return
   }
   @client.install_input()
+  @client.install_clicks()
   let canvas = @client.canvas_by_id("game")
   let renderer = @client.Renderer::new(canvas)
   let world = @sim.World::new(5000.0, 42UL)
   let pid = @sim.PlayerId::human(1)
   let tuple = @sim.PlayerTuple::new(@sim.TempPlayer::new(pid, None))
   world.players.insert(pid, tuple)
-  let spawn_cmd : @sim.SpawnCommand = {
-    player_alias: Some("Player"),
-    entity_type: @com.EntityType::G5,
-  }
-  if world.apply_command(pid, @sim.Command::CmdSpawn(spawn_cmd)) is Some(msg) {
-    println("spawn failed: " + msg)
-  }
+
   // Put the hull near a coast so the first frame shows land.
   let mut spawn_x : Float = 0.0
   let mut spawn_y : Float = 0.0
@@ -251,6 +263,7 @@ pub fn start() -> Unit {
     cam_x: 0.0,
     cam_y: 0.0,
     zoom: 1.2,
+    selected: "",
     atlas_tex: @client.gl_texture(renderer.gl_handle()),
     terrain_tex: @client.gl_texture(renderer.gl_handle()),
   }
@@ -269,3 +282,101 @@ extern "js" fn claim_start() -> Bool =
   #|   window.__mk48_started = true;
   #|   return true;
   #| }
+
+///|
+fn armament_html(app : App, boat : @sim.Entity) -> String {
+  let data = boat.data()
+  let ext = boat.extension()
+  let out = StringBuilder::new()
+  let seen : Array[String] = []
+  for i = 0; i < data.armaments.length(); i = i + 1 {
+    let t = data.armaments[i].entity_type
+    let key = t.sprite_name()
+    if !seen.contains(key) {
+      seen.push(key)
+      let mut total = 0
+      let mut ready = 0
+      for j = 0; j < data.armaments.length(); j = j + 1 {
+        if data.armaments[j].entity_type == t {
+          total = total + 1
+          if ext.reloads[j] == @com.ticks_zero {
+            ready = ready + 1
+          }
+        }
+      }
+      out.write_string("<button class=\"arm\" data-act=\"weapon:" + key + "\">")
+      out.write_string(t.to_name() + " " + ready.to_string() + "/" + total.to_string())
+      out.write_string("</button>")
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn upgrade_html(app : App) -> String {
+  let out = StringBuilder::new()
+  let level = 1
+  let cur = match player_index(app) {
+    Some(idx) => app.world.entities.index(idx).entity_type.data().level
+    None => level
+  }
+  for t in @com.EntityType::all() {
+    let d = t.data()
+    if d.kind is @com.EntityKind::Boat && d.level > cur && @com.level_to_score(d.level) <= app.world.get_player_view(app.tuple).score() {
+      out.write_string("<button class=\"up\" data-act=\"upgrade:" + t.sprite_name() + "\">" + t.to_name() + " Lv" + d.level.to_string() + "</button>")
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn spawn_html() -> String {
+  let out = StringBuilder::new()
+  for t in @com.EntityType::all() {
+    let d = t.data()
+    if d.kind is @com.EntityKind::Boat && d.level == 1 {
+      out.write_string("<button class=\"ship\" data-act=\"spawn:" + t.sprite_name() + "\">" + t.to_name() + "</button>")
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn find_type(sprite : String) -> @com.EntityType? {
+  for t in @com.EntityType::all() {
+    if t.sprite_name() == sprite {
+      return Some(t)
+    }
+  }
+  None
+}
+
+///|
+fn handle_click(app : App, act : String) -> Unit {
+  let colon = act.find(":")
+  if colon is None {
+    return
+  }
+  let i = colon.unwrap()
+  let kind = act.substring(start=0, end=i)
+  let arg = act.substring(start=i + 1, end=act.length())
+  if kind == "spawn" {
+    match find_type(arg) {
+      Some(t) => {
+        let cmd : @sim.SpawnCommand = { player_alias: Some("Player"), entity_type: t }
+        ignore(app.world.apply_command(app.tuple.player.player_id, @sim.Command::CmdSpawn(cmd)))
+      }
+      None => ()
+    }
+  } else if kind == "upgrade" {
+    match find_type(arg) {
+      Some(t) => {
+        let cmd : @sim.UpgradeCommand = { entity_type: t }
+        ignore(app.world.apply_command(app.tuple.player.player_id, @sim.Command::CmdUpgrade(cmd)))
+      }
+      None => ()
+    }
+  } else if kind == "weapon" {
+    app.selected = arg
+  }
+}

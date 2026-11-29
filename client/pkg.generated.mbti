@@ -82,6 +82,8 @@ pub fn image_by_id(String) -> ImageEl
 
 pub fn image_ready(ImageEl) -> Bool
 
+pub fn install_clicks() -> Unit
+
 pub fn install_input() -> Unit
 
 pub fn key_down(String) -> Bool
@@ -98,9 +100,19 @@ pub fn push_quad(StringBuilder, Float, Float, Float, Float, Float, Float, Float,
 
 pub fn raf((Double) -> Unit) -> Unit
 
+pub fn set_html(String, String) -> Unit
+
+pub fn set_state(String) -> Unit
+
 pub fn set_text(String, String) -> Unit
 
+pub fn show(String, Bool) -> Unit
+
 pub let sprites : Array[Sprite]
+
+pub fn take_click() -> String
+
+pub fn take_wheel() -> Double
 
 pub fn window_height() -> Int32
 
@@ -130,11 +142,11 @@ pub struct Renderer {
 pub fn Renderer::begin_frame(Self, Int32, Int32) -> Unit
 pub fn Renderer::bind_atlas(Self, GlHandle) -> Unit
 pub fn Renderer::draw(Self, Int32, Int32, Float, Float, Float, String, Int32) -> Unit
-pub fn Renderer::draw_terrain(Self, Int32, Int32, Float, Float, Float, Float) -> Unit
+pub fn Renderer::draw_terrain(Self, Int32, Int32, Float, Float, Float, Float, GlHandle) -> Unit
 pub fn Renderer::gl_handle(Self) -> WebGL2
 pub fn Renderer::new(Canvas) -> Self
 pub fn Renderer::upload_atlas(Self, ImageEl) -> GlHandle
-pub fn Renderer::upload_terrain(Self, String, Int32) -> Unit
+pub fn Renderer::upload_terrain(Self, String, Int32) -> GlHandle
 
 pub(all) struct Sprite {
   name : String

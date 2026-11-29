@@ -331,3 +331,27 @@ pub extern "js" fn set_state(s : String) -> Unit =
 ///|
 pub extern "js" fn take_wheel() -> Double =
   #| () => { const v = window.__mk48_wheel || 0; window.__mk48_wheel = 0; return v; }
+
+///|
+pub extern "js" fn set_html(id : String, html : String) -> Unit =
+  #| (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; }
+
+///|
+pub extern "js" fn show(id : String, visible : Bool) -> Unit =
+  #| (id, visible) => { const e = document.getElementById(id); if (e) e.style.display = visible ? "" : "none"; }
+
+///|
+pub extern "js" fn install_clicks() -> Unit =
+  #| () => {
+  #|   if (window.__mk48_clicks) return;
+  #|   window.__mk48_clicks = true;
+  #|   window.__mk48_click = "";
+  #|   document.addEventListener("click", (e) => {
+  #|     const el = e.target.closest ? e.target.closest("[data-act]") : null;
+  #|     if (el) window.__mk48_click = el.getAttribute("data-act");
+  #|   });
+  #| }
+
+///|
+pub extern "js" fn take_click() -> String =
+  #| () => { const v = window.__mk48_click || ""; window.__mk48_click = ""; return v; }
