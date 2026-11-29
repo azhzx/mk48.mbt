@@ -12,8 +12,9 @@ struct App {
   mut acc : Double
   mut cam_x : Float
   mut cam_y : Float
-  zoom : Float
+  mut zoom : Float
   mut atlas_tex : @client.GlHandle
+  mut terrain_tex : @client.GlHandle
 }
 
 ///|
@@ -128,6 +129,12 @@ fn control_for(app : App) -> @sim.Control {
 fn frame(app : App, t_ms : Double) -> Unit {
   let dt = (t_ms - app.last_ms) / 1000.0
   app.last_ms = t_ms
+  let wheel = @client.take_wheel()
+  if wheel != 0.0 {
+    let factor : Float = 1.0 - (Float::from_double(wheel) * (0.001 : Float))
+    let next : Float = app.zoom * factor
+    app.zoom = if next < (0.05 : Float) { 0.05 } else if next > (8.0 : Float) { 8.0 } else { next }
+  }
   app.acc = app.acc + dt
   while app.acc >= 0.1 {
     ignore(app.world.apply_control(app.tuple, control_for(app)))
@@ -135,8 +142,8 @@ fn frame(app : App, t_ms : Double) -> Unit {
     app.acc = app.acc - 0.1
   }
   if !app.terrain_uploaded {
-    let csv = terrain_csv(app.world, 256)
-    app.renderer.upload_terrain(csv, 256)
+    let csv = terrain_csv(app.world, 512)
+    app.terrain_tex = app.renderer.upload_terrain(csv, 512)
     app.terrain_uploaded = true
   }
   if !app.atlas_uploaded {
@@ -155,13 +162,20 @@ fn frame(app : App, t_ms : Double) -> Unit {
         "status",
         boat.entity_type.to_name() + "  " + boat.transform.velocity.abs().to_mps().to_string() + " m/s",
       )
+      @client.set_text(
+        "score",
+        "score " + app.world.get_player_view(app.tuple).score().to_string(),
+      )
+      @client.set_state(
+        boat.transform.position.x.to_string() + "," + boat.transform.position.y.to_string() + "," + boat.ticks.0.to_string(),
+      )
     }
     None => ()
   }
   let w = @client.canvas_width(app.canvas)
   let h = @client.canvas_height(app.canvas)
   app.renderer.begin_frame(w, h)
-  app.renderer.draw_terrain(w, h, app.cam_x, app.cam_y, app.zoom, 12800.0)
+  app.renderer.draw_terrain(w, h, app.cam_x, app.cam_y, app.zoom, 12800.0, app.terrain_tex)
   app.renderer.bind_atlas(app.atlas_tex)
   let (verts, count) = build_vertices(app)
   app.renderer.draw(w, h, app.cam_x, app.cam_y, app.zoom, verts, count)
@@ -191,19 +205,30 @@ pub fn start() -> Unit {
   let mut spawn_x : Float = 0.0
   let mut spawn_y : Float = 0.0
   let mut found = false
-  for i = 0; i < 400 && !found; i = i + 1 {
-    let x : Float = Float::from_int(i % 20 - 10) * 250.0
-    let y : Float = Float::from_int(i / 20 - 10) * 250.0
-    match world.terrain.sample(@com.Vec2::new(x, y)) {
-      Some(a) => {
-        if a.to_meters() < -6.0 && a.to_meters() > -40.0 {
-          spawn_x = x
-          spawn_y = y
-          found = true
+  let mut r = 0
+  while r < 40 && !found {
+    let mut k = -r
+    while k <= r && !found {
+      let x : Float = Float::from_int(k) * 200.0
+      let y : Float = Float::from_int(r) * 200.0
+      let candidates : Array[(Float, Float)] = [(x, y), (y, x), (x, -y), (-y, x)]
+      for c in candidates {
+        if !found {
+          match world.terrain.sample(@com.Vec2::new(c.0, c.1)) {
+            Some(a) => {
+              if a.to_meters() < -4.0 && a.to_meters() > -30.0 {
+                spawn_x = c.0
+                spawn_y = c.1
+                found = true
+              }
+            }
+            None => ()
+          }
         }
       }
-      None => ()
+      k = k + 1
     }
+    r = r + 1
   }
   if found {
     match player_index_of(tuple) {
@@ -225,8 +250,9 @@ pub fn start() -> Unit {
     acc: 0.0,
     cam_x: 0.0,
     cam_y: 0.0,
-    zoom: 0.6,
+    zoom: 1.2,
     atlas_tex: @client.gl_texture(renderer.gl_handle()),
+    terrain_tex: @client.gl_texture(renderer.gl_handle()),
   }
   @client.raf(fn(t) { frame(app, t) })
 }

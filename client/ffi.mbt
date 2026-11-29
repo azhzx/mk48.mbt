@@ -316,5 +316,18 @@ pub extern "js" fn install_input() -> Unit =
   #|   window.addEventListener("mousedown", () => { window.__mk48_mouse_down = true; });
   #|   window.addEventListener("mouseup", () => { window.__mk48_mouse_down = false; });
   #|   window.addEventListener("blur", () => { window.__mk48_keys = {}; window.__mk48_mouse_down = false; });
+  #|   window.addEventListener("wheel", (e) => {
+  #|     e.preventDefault();
+  #|     window.__mk48_wheel = (window.__mk48_wheel || 0) + e.deltaY;
+  #|   }, { passive: false });
   #|   window.addEventListener("contextmenu", (e) => e.preventDefault());
   #| }
+
+///|
+/// Publishes a small state string for automated (CDP) checks.
+pub extern "js" fn set_state(s : String) -> Unit =
+  #| (s) => { window.__mk48_state = s; }
+
+///|
+pub extern "js" fn take_wheel() -> Double =
+  #| () => { const v = window.__mk48_wheel || 0; window.__mk48_wheel = 0; return v; }

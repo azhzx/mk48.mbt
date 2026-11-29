@@ -183,12 +183,13 @@ pub fn Renderer::draw(
 ///|
 /// Uploads the terrain colour map (RGBA, size x size) as a texture on unit 0 and
 /// draws it as one world-sized quad.
-pub fn Renderer::upload_terrain(self : Renderer, csv : String, size : Int) -> Unit {
+pub fn Renderer::upload_terrain(self : Renderer, csv : String, size : Int) -> GlHandle {
   let tex = gl_texture(self.gl)
   gl_bind_texture(self.gl, tex)
   gl_terrain_from_csv(self.gl, size, csv)
   gl_use(self.gl, self.program)
   gl_uniform1i(self.gl, self.uni_tex, 0)
+  tex
 }
 
 ///|
@@ -206,7 +207,11 @@ pub fn Renderer::draw_terrain(
   cam_y : Float,
   zoom : Float,
   half : Float,
+  tex : GlHandle,
 ) -> Unit {
+  gl_bind_texture(self.gl, tex)
+  gl_use(self.gl, self.program)
+  gl_uniform1i(self.gl, self.uni_tex, 0)
   let verts = StringBuilder::new()
   push_quad(verts, 0.0, 0.0, half, half, 0.0, 0.0, 0.0, 1.0, 1.0)
   self.draw(w, h, cam_x, cam_y, zoom, verts.to_string(), 6)
