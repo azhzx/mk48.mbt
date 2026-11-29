@@ -355,3 +355,56 @@ pub extern "js" fn install_clicks() -> Unit =
 ///|
 pub extern "js" fn take_click() -> String =
   #| () => { const v = window.__mk48_click || ""; window.__mk48_click = ""; return v; }
+
+///|
+pub extern "js" fn value_of(id : String) -> String =
+  #| (id) => { const e = document.getElementById(id); return e ? e.value : ""; }
+
+///|
+pub extern "js" fn set_value(id : String, v : String) -> Unit =
+  #| (id, v) => { const e = document.getElementById(id); if (e) e.value = v; }
+
+///|
+pub extern "js" fn install_chat() -> Unit =
+  #| () => {
+  #|   if (window.__mk48_chat) return;
+  #|   window.__mk48_chat = true;
+  #|   window.__mk48_enter = false;
+  #|   window.addEventListener("keydown", (e) => {
+  #|     const input = document.getElementById("chat-input");
+  #|     if (e.code === "Enter" && input) {
+  #|       if (document.activeElement !== input) { input.focus(); }
+  #|       else { window.__mk48_enter = true; e.preventDefault(); }
+  #|     }
+  #|   });
+  #| }
+
+///|
+pub extern "js" fn take_enter() -> Bool =
+  #| () => { const v = window.__mk48_enter; window.__mk48_enter = false; return !!v; }
+
+///|
+pub extern "js" fn storage_get(key : String) -> String =
+  #| (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+
+///|
+pub extern "js" fn storage_set(key : String, v : String) -> Unit =
+  #| (key, v) => { try { localStorage.setItem(key, v); } catch (e) {} }
+
+// ---------------------------------------------------------------- touch
+
+///|
+pub extern "js" fn install_touch() -> Unit =
+  #| () => {
+  #|   if (window.__mk48_touch) return;
+  #|   window.__mk48_touch = true;
+  #|   const set = (t) => { window.__mk48_mouse_x = t.clientX; window.__mk48_mouse_y = t.clientY; };
+  #|   window.addEventListener("touchstart", (e) => {
+  #|     if (e.touches.length) { set(e.touches[0]); window.__mk48_mouse_down = true; }
+  #|     if (!document.getElementById("chat-input") || document.activeElement !== document.getElementById("chat-input")) e.preventDefault();
+  #|   }, { passive: false });
+  #|   window.addEventListener("touchmove", (e) => {
+  #|     if (e.touches.length) set(e.touches[0]);
+  #|   }, { passive: true });
+  #|   window.addEventListener("touchend", () => { window.__mk48_mouse_down = false; });
+  #| }

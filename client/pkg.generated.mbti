@@ -82,9 +82,13 @@ pub fn image_by_id(String) -> ImageEl
 
 pub fn image_ready(ImageEl) -> Bool
 
+pub fn install_chat() -> Unit
+
 pub fn install_clicks() -> Unit
 
 pub fn install_input() -> Unit
+
+pub fn install_touch() -> Unit
 
 pub fn key_down(String) -> Bool
 
@@ -106,13 +110,23 @@ pub fn set_state(String) -> Unit
 
 pub fn set_text(String, String) -> Unit
 
+pub fn set_value(String, String) -> Unit
+
 pub fn show(String, Bool) -> Unit
 
 pub let sprites : Array[Sprite]
 
+pub fn storage_get(String) -> String
+
+pub fn storage_set(String, String) -> Unit
+
 pub fn take_click() -> String
 
+pub fn take_enter() -> Bool
+
 pub fn take_wheel() -> Double
+
+pub fn value_of(String) -> String
 
 pub fn window_height() -> Int32
 

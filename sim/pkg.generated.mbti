@@ -298,6 +298,7 @@ pub struct PlayerTupleRepo {
   players : Map[PlayerId, PlayerTuple]
   real_players_live : Int32
 }
+pub fn PlayerTupleRepo::all(Self) -> Array[(PlayerId, PlayerTuple)]
 pub fn PlayerTupleRepo::get(Self, PlayerId) -> PlayerTuple?
 pub fn PlayerTupleRepo::insert(Self, PlayerId, PlayerTuple) -> Unit
 pub fn PlayerTupleRepo::iter(Self) -> Array[PlayerTuple]

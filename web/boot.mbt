@@ -9,11 +9,16 @@ struct App {
   mut atlas_uploaded : Bool
   mut terrain_uploaded : Bool
   mut last_ms : Double
+  mut last_dt : Double
   mut acc : Double
   mut cam_x : Float
   mut cam_y : Float
   mut zoom : Float
   mut selected : String
+  chat : Array[String]
+  mut dialog : String
+  mut show_names : Bool
+  mut show_fps : Bool
   mut atlas_tex : @client.GlHandle
   mut terrain_tex : @client.GlHandle
 }
@@ -52,6 +57,24 @@ fn mouse_world(app : App) -> @com.Vec2 {
   let act = @client.take_click()
   if act.length() > 0 {
     handle_click(app, act)
+  }
+  if @client.take_enter() {
+    let text = @client.value_of("chat-input")
+    if text.length() > 0 {
+      app.chat.push("Player: " + text)
+      @client.set_value("chat-input", "")
+    }
+  }
+  @client.set_html("board", leaderboard_html(app))
+  @client.set_html("chat", chat_html(app))
+  @client.set_html("labels", labels_html(app))
+  @client.set_html("dialog", dialog_html(app))
+  @client.show("dialog", app.dialog != "")
+  if app.show_fps {
+    let fps = if app.last_dt > 0.0 { (1.0 / app.last_dt).to_int() } else { 0 }
+    @client.set_text("fps", fps.to_string() + " fps")
+  } else {
+    @client.set_text("fps", "")
   }
   let w = @client.canvas_width(app.canvas)
   let h = @client.canvas_height(app.canvas)
@@ -146,6 +169,7 @@ fn control_for(app : App) -> @sim.Control {
 fn frame(app : App, t_ms : Double) -> Unit {
   let dt = (t_ms - app.last_ms) / 1000.0
   app.last_ms = t_ms
+  app.last_dt = dt
   let wheel = @client.take_wheel()
   if wheel != 0.0 {
     let factor : Float = 1.0 - (Float::from_double(wheel) * (0.001 : Float))
@@ -205,6 +229,8 @@ pub fn start() -> Unit {
     return
   }
   @client.install_input()
+  @client.install_touch()
+  @client.install_chat()
   @client.install_clicks()
   let canvas = @client.canvas_by_id("game")
   let renderer = @client.Renderer::new(canvas)
@@ -259,11 +285,16 @@ pub fn start() -> Unit {
     atlas_uploaded: false,
     terrain_uploaded: false,
     last_ms: @client.now_ms(),
+    last_dt: 0.0,
     acc: 0.0,
     cam_x: 0.0,
     cam_y: 0.0,
     zoom: 1.2,
     selected: "",
+    chat: [],
+    dialog: "",
+    show_names: true,
+    show_fps: true,
     atlas_tex: @client.gl_texture(renderer.gl_handle()),
     terrain_tex: @client.gl_texture(renderer.gl_handle()),
   }
@@ -378,5 +409,115 @@ fn handle_click(app : App, act : String) -> Unit {
     }
   } else if kind == "weapon" {
     app.selected = arg
+  } else if kind == "dialog" {
+    app.dialog = if app.dialog == arg { "" } else { arg }
+  } else if kind == "setting" {
+    if arg == "names" {
+      app.show_names = !app.show_names
+      @client.storage_set("names", if app.show_names { "1" } else { "0" })
+    } else if arg == "fps" {
+      app.show_fps = !app.show_fps
+      @client.storage_set("fps", if app.show_fps { "1" } else { "0" })
+    }
   }
+}
+
+///|
+fn leaderboard_html(app : App) -> String {
+  let entries = app.world.players.all()
+  let scored : Array[(@sim.PlayerId, @sim.PlayerTuple)] = []
+  for e in entries {
+    scored.push(e)
+  }
+  let out = StringBuilder::new()
+  out.write_string("<b>Leaderboard</b><br>")
+  let rows : Array[(Int32, String)] = []
+  for e in scored {
+    rows.push((e.1.score(), e.1.alias()))
+  }
+  let sorted = rows
+  for i = 0; i < sorted.length(); i = i + 1 {
+    for j = i + 1; j < sorted.length(); j = j + 1 {
+      if sorted[j].0 > sorted[i].0 {
+        let tmp = sorted[i]
+        sorted[i] = sorted[j]
+        sorted[j] = tmp
+      }
+    }
+  }
+  let n = if sorted.length() < 8 { sorted.length() } else { 8 }
+  for i = 0; i < n; i = i + 1 {
+    out.write_string(
+      (i + 1).to_string() + ". " + sorted[i].1 + "  " + sorted[i].0.to_string() + "<br>",
+    )
+  }
+  out.to_string()
+}
+
+///|
+fn labels_html(app : App) -> String {
+  if !app.show_names {
+    return ""
+  }
+  let out = StringBuilder::new()
+  let w = @client.canvas_width(app.canvas)
+  let h = @client.canvas_height(app.canvas)
+  let view = app.world.get_player_view(app.tuple)
+  for c in view.contacts() {
+    if !c.is_boat() {
+      continue
+    }
+    let p = c.transform().position
+    let sx = (p.x - app.cam_x) * app.zoom + Float::from_int(w) / 2.0
+    let sy = (p.y - app.cam_y) * app.zoom + Float::from_int(h) / 2.0
+    let name = match c.player_id() {
+      Some(id) => "bot"
+      None => "?"
+    }
+    out.write_string(
+      "<div style=\"position:absolute;left:" + sx.to_int().to_string() + "px;top:" +
+      (sy.to_int() - 18).to_string() + "px;transform:translate(-50%,0)\">" + name + "</div>",
+    )
+  }
+  out.to_string()
+}
+
+///|
+fn chat_html(app : App) -> String {
+  let out = StringBuilder::new()
+  out.write_string("<b>Radio</b><br>")
+  let n = if app.chat.length() < 6 { app.chat.length() } else { 6 }
+  let start = app.chat.length() - n
+  for i = start; i < app.chat.length(); i = i + 1 {
+    out.write_string(app.chat[i] + "<br>")
+  }
+  out.to_string()
+}
+
+///|
+fn dialog_html(app : App) -> String {
+  if app.dialog == "" {
+    return ""
+  }
+  if app.dialog == "help" {
+    return "<h2>Help</h2><p>Hold the mouse to steer, release to stop.</p>" +
+      "<p>Space or E fires the selected armament. Shift dives (submarines).</p>" +
+      "<p>Click a weapon button to select it; click a hull to upgrade.</p>"
+  }
+  if app.dialog == "about" {
+    return "<h2>mk48.mbt</h2><p>MoonBit port of mk48.io (AGPL-3.0-or-later).</p>" +
+      "<p>Simulation and client run from MoonBit compiled to JavaScript.</p>"
+  }
+  let out = StringBuilder::new()
+  out.write_string("<h2>Ships</h2>")
+  for t in @com.EntityType::all() {
+    let d = t.data()
+    if d.kind is @com.EntityKind::Boat {
+      out.write_string(
+        "<p>" + t.to_name() + " — Lv " + d.level.to_string() +
+        " (" + d.length.to_int().to_string() + "m)</p>",
+      )
+    }
+  }
+  out.to_string()
 }

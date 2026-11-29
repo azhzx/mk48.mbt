@@ -7,27 +7,50 @@
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
     #game { display: block; width: 100vw; height: 100vh; }
-    .hud { position: fixed; color: #fff; font: 14px/1.4 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
-    #status { left: 50%; bottom: 12px; transform: translateX(-50%); }
-    #score { right: 12px; top: 12px; }
-    #weapons { left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; gap: 6px; }
-    #upgrade { left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 6px; }
+    .hud { position: fixed; color: #fff; font: 13px/1.35 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+    #status { left: 50%; bottom: 10px; transform: translateX(-50%); }
+    #weapons { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 6px; }
+    #upgrade { left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 6px; }
+    #score { right: 10px; top: 10px; }
+    #fps { right: 10px; top: 32px; color: #9fb4cc; }
+    #board { right: 10px; top: 56px; min-width: 150px; background: rgba(0,0,0,0.45); padding: 6px 8px; border-radius: 4px; }
+    #chat { left: 10px; bottom: 10px; width: 260px; background: rgba(0,0,0,0.45); padding: 6px 8px; border-radius: 4px; }
+    #chat-input { width: 100%; box-sizing: border-box; margin-top: 4px; background: rgba(0,0,0,0.55);
+                  color: #dfe9f3; border: 1px solid #35506b; border-radius: 3px; padding: 3px 5px; font: 12px system-ui; }
+    #labels { inset: 0; position: fixed; pointer-events: none; color: #fff; font: 12px system-ui; text-shadow: 0 1px 2px #000; }
     #menu { inset: 0; position: fixed; display: flex; flex-direction: column; align-items: center;
             justify-content: center; gap: 14px; background: rgba(0,0,0,0.75); }
     #menu h1 { color: #fff; font: 600 42px system-ui, sans-serif; margin: 0 0 8px; }
-    #menu .ships, #upgrade, #weapons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    #ships { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 70vw; }
+    #dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); max-height: 70vh;
+              overflow: auto; width: min(560px, 90vw); background: rgba(6,16,26,0.95); color: #dfe9f3;
+              border: 1px solid #35506b; border-radius: 6px; padding: 14px 18px; font: 13px/1.5 system-ui; display: none; }
+    #tools { left: 10px; top: 10px; display: flex; gap: 6px; }
     button { background: #1c2b3a; color: #dfe9f3; border: 1px solid #35506b; border-radius: 4px;
-             padding: 6px 10px; font: 13px system-ui, sans-serif; cursor: pointer; }
+             padding: 5px 9px; font: 12px system-ui, sans-serif; cursor: pointer; }
     button:hover { background: #27405a; }
   </style>
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="labels"></div>
+  <div id="tools" class="hud">
+    <button data-act="dialog:help">Help</button>
+    <button data-act="dialog:ships">Ships</button>
+    <button data-act="dialog:about">About</button>
+    <button data-act="setting:names">Names</button>
+    <button data-act="setting:fps">FPS</button>
+  </div>
   <div id="score" class="hud"></div>
+  <div id="fps" class="hud"></div>
+  <div id="board" class="hud"></div>
   <div id="weapons" class="hud"></div>
   <div id="upgrade" class="hud"></div>
   <div id="status" class="hud"></div>
-  <div id="menu" style="display:none"><h1>mk48.mbt</h1><div class="ships" id="ships"></div></div>
+  <div id="chat" class="hud"></div>
+  <input id="chat-input" placeholder="Press Enter to chat" />
+  <div id="menu" style="display:none"><h1>mk48.mbt</h1><div id="ships"></div></div>
+  <div id="dialog"></div>
   <img id="atlas" src="data/sprites_webgl.png" alt="" style="display:none">
   <script type="module" src="pkg/mk48.js"></script>
 </body>

@@ -298,3 +298,14 @@ pub fn get_player_boat(world : World, player_id : PlayerId) -> Entity? {
     None => None
   }
 }
+
+///|
+/// All players in the world (used by the leaderboard and the server broadcast).
+pub fn PlayerTupleRepo::all(self : PlayerTupleRepo) -> Array[(PlayerId, PlayerTuple)] {
+  let out : Array[(PlayerId, PlayerTuple)] = []
+  for entry in self.players {
+    let (id, tuple) = entry
+    out.push((id, tuple))
+  }
+  out
+}
