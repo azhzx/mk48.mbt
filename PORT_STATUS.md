@@ -1,5 +1,12 @@
 # mk48.mbt — port status
 
+> **Read this first (2026-11-29)**: the browser client at `web/static/` is hand-written
+> JavaScript, **not** a MoonBit build. The MoonBit `client/` package contains only the
+> generated sprite table; there is no rendering, UI, input or audio in MoonBit yet, and
+> no server, protocol or multiplayer. Sections below that say "implemented" refer to
+> `common/` and `sim/` only.
+
+
 Derived work of [mk48.io](https://github.com/SoftbearStudios/mk48) — **AGPL-3.0-or-later**.
 
 ## Rendering (all shaders verbatim from upstream)
