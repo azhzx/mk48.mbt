@@ -1,64 +1,48 @@
 # azhzx/mk48
 
-A MoonBit rewrite of [mk48.io](https://mk48.io), an online multiplayer naval combat game
-where players command ships from torpedo boats to battleships, collect floating loot,
-upgrade their vessels, and battle bots or other players.
+A MoonBit port of [mk48.io](https://mk48.io), an online multiplayer naval combat game.
+Derived from [mk48](https://github.com/softbearstudios/mk48) by Softbear, Inc., under
+**AGPL-3.0-or-later**.
 
-This is a derivative work of the original
-[mk48](https://github.com/softbearstudios/mk48) by [Softbear, Inc.](https://softbear.com),
-licensed under **AGPL-3.0-or-later**. Original game design, entities, and art assets
-(`web/data/*`) are by Softbear.
+## Where this project actually stands
 
-## Status
+Read this before trusting any other line of documentation:
 
-The simulation core is ported and covered by **343 tests** (`moon test`, all passing), and a
-playable browser client ships in `web/static/` — deployed at <https://i2pl.com/mk48/>.
+| Part | State |
+|---|---|
+| `common/` + `sim/` (MoonBit, 26k lines) | Ported, `moon check` clean, 353 tests passing |
+| `client/` (MoonBit) | **Not implemented.** Only the generated sprite table exists |
+| Browser build | **There is none.** `web/static/js/*.js` is a separate hand-written JS client, not a MoonBit build |
+| `web/static/` JS client | Playable single-player demo; **not** a port of the upstream client and not loaded from MoonBit |
+| Server / multiplayer / protocol | **Not implemented** |
 
-- **common** — fixed-point primitives, vectors/transforms, terrain (noise, chunks, Hilbert),
-  the generated entity database, sensors/armaments/turrets.
-- **sim** — world state, entities and extensions, physics and collisions, mutation queue,
-  spawning, inbound command validation, bots, deterministic RNG and the noise port.
-- **web/static** — the playable client: WebGL2 renderer using the upstream shaders and assets,
-  the same algorithms in JS, desktop + touch controls, HUD.
-- **client/** and **web/main.mbt** — MoonBit client scaffolding; the MoonBit → WASM browser
-  build is still work in progress, see [PORT_STATUS.md](PORT_STATUS.md).
+`moon build --target js` currently produces only the CLI demo and the bridge package;
+the browser client is still the JS one. Do not describe this repository as a working
+MoonBit game until `web/static/js/` is gone.
 
-## Quick start
+## Build and test
 
 ```bash
-moon test                       # run the whole suite
-moon build --target wasm        # build the MoonBit packages (CLI demo)
-python3 -m http.server 8080 --directory web/static   # play the browser client
+moon check                        # type-check every package (0 errors)
+moon test                         # 353 tests
+./build.sh                        # check + test + build --target js
+python3 -m http.server 8080 --directory web/static   # play the JS demo (temporary)
 ```
-
-Documentation: [docs/architecture.md](docs/architecture.md) ·
-[docs/porting-notes.md](docs/porting-notes.md) ·
-[docs/web-client.md](docs/web-client.md) ·
-[docs/testing.md](docs/testing.md) ·
-[PORT_STATUS.md](PORT_STATUS.md) (fidelity log: verified / deliberately different / missing).
 
 ## Layout
 
-| Package        | Corresponds to (Rust) | Contents                                     |
-| -------------- | --------------------- | -------------------------------------------- |
-| `common/`      | `common` crate        | Primitives, entity database, terrain, economy |
-| `sim/`         | `server` crate        | Authoritative world simulation (no networking) |
-| `client/`      | `client` crate        | Browser wasm app: rendering, interpolation   |
-| `cmd/main/`    | server `main.rs`      | Headless driver / smoke tests                |
-| `tools/`       | `macros` crate        | MoonBit scripts (`.mbtx`), e.g. entity codegen |
-| `web/`         | `client` static files | `index.html`, JS glue, art assets            |
+| Path | Contents |
+|---|---|
+| `common/` | fixed-point primitives, vectors/transforms, terrain, entity database, sensors/armaments/turrets |
+| `sim/` | world, entities, physics, collisions, mutation queue, spawning, inbound commands, bots, RNG |
+| `client/` | MoonBit client package (sprite table only, for now) |
+| `bridge/` | temporary MoonBit -> JS export used for pipeline checks |
+| `tools/` | generators (`gen_sprites.py`, `entity_gen.mbtx`) |
+| `web/static/` | assets, shaders and the temporary JS demo client |
+| `docs/plans/` | the alignment plan and its phases |
 
-## Development
+## Documentation
 
-Requires the [MoonBit toolchain](https://docs.moonbitlang.com) (`moon`).
-
-```sh
-moon check        # type-check
-moon test         # run tests
-moon run cmd/main # headless smoke test
-moon info && moon fmt
-```
-
-## License
-
-AGPL-3.0-or-later (see [LICENSE](LICENSE)). Based on mk48 by Softbear, Inc.
+- [docs/plans/2026-11-29-full-moonbit-alignment.md](docs/plans/2026-11-29-full-moonbit-alignment.md) — what is left, phase by phase
+- [PORT_STATUS.md](PORT_STATUS.md) — fidelity log
+- [docs/architecture.md](docs/architecture.md), [docs/testing.md](docs/testing.md)
