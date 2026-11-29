@@ -266,7 +266,80 @@ class Game {
     this.labelEls = new Map();      // entity id -> DOM node for world labels
   }
 
+  // Splash loading bar: counts every network request issued while starting up.
+  setLoading() {
+    this.paintLoading();
+  }
+
+  // Progress is 20% for the ten json/shader requests and 80% for the three textures,
+  // whose download is measured in bytes so the bar keeps moving during the atlas load.
+  paintLoading() {
+    const st = this._loading;
+    if (!st) return;
+    // the ten small requests are the first 20%, the three textures the remaining 80%
+    const jsonFrac = Math.min(1, st.done / Math.max(1, st.total));
+    let imgFrac = 0;
+    if (st.imgStarted) {
+      for (const img of st.images.values()) {
+        imgFrac += Math.min(1, img.received / Math.max(1, img.total));
+      }
+      imgFrac = imgFrac / 3;
+    }
+    st.pct = Math.min(99, Math.round((jsonFrac * 0.2 + imgFrac * 0.8) * 100));
+    st.fill.style.width = st.pct + '%';
+    st.label.textContent = 'loading ' + st.pct + '%';
+  }
+
+  finishLoading() {
+    if (!this._loading) return;
+    this._loading.pct = 100;
+    this._loading.fill.style.width = '100%';
+    this._loading.label.textContent = 'ready';
+    this._loading.el.classList.add('done');
+    setTimeout(() => {
+      if (this._loading) this._loading.el.classList.add('hidden');
+    }, 400);
+  }
+
+  // Wrap fetch so the bar moves with real request completions.
+  trackLoading() {
+    const total = 10;              // entities.json + sprites json + 8 shaders
+    this._loading = {
+      el: document.getElementById('loading'),
+      fill: document.getElementById('loading-fill'),
+      label: document.getElementById('loading-label'),
+      done: 0,
+      total,
+      pct: 0,
+      images: new Map(),      // src -> { received, total }
+      imgStarted: false,
+    };
+    if (!this._loading.el) { this._loading = null; return; }
+    this.setLoading();
+    const origFetch = window.fetch.bind(window);
+    window.fetch = (url, opts) => {
+      const s = String(url);
+      if (s.endsWith('.png')) return origFetch(url, opts);   // textures report bytes instead
+      return origFetch(url, opts).then(res => {
+        if (this._loading) {
+          this._loading.done += 1;
+          this.setLoading();
+        }
+        return res;
+      }, err => {
+        if (this._loading) {
+          this._loading.done += 1;
+          this.setLoading();
+        }
+        throw err;
+      });
+    };
+    // Images are loaded through Image(), not fetch: count those too.
+    this._loadingImages = 0;
+  }
+
   async init() {
+    this.trackLoading();
     const [ents, sheet] = await Promise.all([
       fetch('data/entities.json').then(r => r.json()),
       fetch('data/sprites_webgl.json').then(r => r.json()),
@@ -290,10 +363,16 @@ class Game {
     }
     this.renderer = new Mk48Renderer(this.canvas);
     await this.renderer.loadShaders();
-    await this.renderer.loadImages();
+    if (this._loading) this._loading.imgStarted = true;
+    await this.renderer.loadImages((src, received, total) => {
+      if (!this._loading) return;
+      this._loading.images.set(src, { received, total });
+      this.paintLoading();
+    });
 
     this.buildShipMenu();
     this.buildSpawnShips();
+    this.finishLoading();
 
     // audio loads in the background; it must not block the first frame
     // (decodeAudioData can stay pending until the AudioContext is resumed).

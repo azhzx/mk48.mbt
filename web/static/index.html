@@ -29,12 +29,32 @@
     .menu-content button:hover { background: #357abd; }
 
     /* ship picker on the splash screen */
+    #loading {
+      width: 720px; max-width: 92vw; margin: 0 auto 14px auto;
+      display: flex; flex-direction: column; gap: 6px; align-items: center;
+    }
+    #loading-track {
+      width: 100%; height: 10px; border-radius: 5px; overflow: hidden;
+      background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18);
+    }
+    #loading-fill {
+      width: 0%; height: 100%; border-radius: 5px;
+      background: linear-gradient(90deg, #3f7fd9, #64a9ff);
+      transition: width 0.18s ease-out;
+    }
+    #loading-label {
+      font-size: 12px; color: #9fb4cc; letter-spacing: 0.5px;
+    }
+    #loading.done { opacity: 0; transition: opacity 0.35s ease-out; }
+    #loading.hidden { display: none; }
+
     #spawn-ships {
       width: 720px; max-width: 92vw; max-height: 46vh; overflow-y: auto;
       margin: 0 auto 14px auto; padding: 6px;
       display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px;
       background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 4px;
     }
+    #spawn-ships:empty { display: none; }
     .spawn-ship {
       padding: 5px 4px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15);
       border-radius: 4px; cursor: pointer; color: #fff; font-size: 11px; text-align: center;
@@ -274,6 +294,10 @@
       <h1>mk48.io</h1>
       <input type="text" id="name-input" placeholder="Enter your name" maxlength="16" value="Player">
       <div id="death-reason"></div>
+      <div id="loading">
+        <div id="loading-track"><div id="loading-fill"></div></div>
+        <div id="loading-label">loading 0%</div>
+      </div>
       <div id="spawn-ships"></div>
       <button id="play-btn">Play</button>
     </div>

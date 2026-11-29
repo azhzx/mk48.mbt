@@ -281,13 +281,50 @@ class Mk48Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  async loadImages() {
-    const load = (src) => new Promise((res, rej) => {
-      const img = new Image();
-      img.onload = () => res(img);
-      img.onerror = () => rej(new Error('failed to load ' + src));
-      img.src = src;
+  // Loads an image while reporting download progress so the splash bar can move.
+  // onProgress(src, receivedBytes, totalBytes) is called as chunks arrive.
+  _loadImage(src, onProgress) {
+    return new Promise((resolve, reject) => {
+      fetch(src).then(async (res) => {
+        if (!res.ok) throw new Error('failed to load ' + src);
+        const total = parseInt(res.headers.get('content-length') || '0', 10);
+        const toImage = async (blob) => {
+          const url = URL.createObjectURL(blob);
+          try {
+            const img = new Image();
+            await new Promise((ok, fail) => {
+              img.onload = ok;
+              img.onerror = () => fail(new Error('failed to decode ' + src));
+              img.src = url;
+            });
+            return img;
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        };
+        if (!res.body || !total) {
+          const img = await toImage(await res.blob());
+          if (onProgress) onProgress(src, 1, 1);
+          resolve(img);
+          return;
+        }
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          if (onProgress) onProgress(src, received, total);
+        }
+        resolve(await toImage(new Blob(chunks, { type: 'image/png' })));
+      }).catch(reject);
     });
+  }
+
+  async loadImages(onProgress) {
+    const load = (src) => this._loadImage(src, onProgress);
     const [detail, atlasColor, atlasNormal] = await Promise.all([
       load('data/textures.png'),
       load('data/sprites_webgl.png'),
