@@ -52,7 +52,11 @@ pub fn gl_shader_ok(WebGL2, GlHandle) -> Bool
 
 pub fn gl_shader_source(WebGL2, GlHandle, String) -> Unit
 
+pub fn gl_terrain_from_csv(WebGL2, Int32, String) -> Unit
+
 pub fn gl_texture(WebGL2) -> GlHandle
+
+pub fn gl_texture_from_bytes(WebGL2, Int32, Int32, Bytes) -> Unit
 
 pub fn gl_texture_from_image(WebGL2, ImageEl) -> Unit
 
@@ -78,11 +82,21 @@ pub fn image_by_id(String) -> ImageEl
 
 pub fn image_ready(ImageEl) -> Bool
 
+pub fn key_down(String) -> Bool
+
+pub fn mouse_down() -> Bool
+
+pub fn mouse_x() -> Int32
+
+pub fn mouse_y() -> Int32
+
 pub fn now_ms() -> Double
 
 pub fn push_quad(StringBuilder, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit
 
 pub fn raf((Double) -> Unit) -> Unit
+
+pub fn set_text(String, String) -> Unit
 
 pub let sprites : Array[Sprite]
 
@@ -112,9 +126,13 @@ pub struct Renderer {
   buffer : GlHandle
 }
 pub fn Renderer::begin_frame(Self, Int32, Int32) -> Unit
+pub fn Renderer::bind_atlas(Self, GlHandle) -> Unit
 pub fn Renderer::draw(Self, Int32, Int32, Float, Float, Float, String, Int32) -> Unit
+pub fn Renderer::draw_terrain(Self, Int32, Int32, Float, Float, Float, Float) -> Unit
+pub fn Renderer::gl_handle(Self) -> WebGL2
 pub fn Renderer::new(Canvas) -> Self
-pub fn Renderer::upload_atlas(Self, ImageEl) -> Unit
+pub fn Renderer::upload_atlas(Self, ImageEl) -> GlHandle
+pub fn Renderer::upload_terrain(Self, String, Int32) -> Unit
 
 pub(all) struct Sprite {
   name : String

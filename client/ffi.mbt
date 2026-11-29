@@ -227,3 +227,72 @@ pub extern "js" fn window_height() -> Int =
 ///|
 pub extern "js" fn handle_is_null(h : GlHandle) -> Bool =
   #| (h) => h === null
+
+
+
+///|
+pub extern "js" fn gl_texture_from_bytes(
+  gl : WebGL2,
+  w : Int,
+  h : Int,
+  data : Bytes,
+) -> Unit =
+  #| (gl, w, h, data) => {
+  #|   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  #| }
+
+// ---------------------------------------------------------------- input
+
+///|
+pub extern "js" fn mouse_x() -> Int =
+  #| () => window.__mk48_mouse_x || 0
+
+///|
+pub extern "js" fn mouse_y() -> Int =
+  #| () => window.__mk48_mouse_y || 0
+
+///|
+pub extern "js" fn mouse_down() -> Bool =
+  #| () => !!window.__mk48_mouse_down
+
+///|
+pub extern "js" fn key_down(code : String) -> Bool =
+  #| (code) => !!window.__mk48_keys && !!window.__mk48_keys[code]
+
+// ---------------------------------------------------------------- dom
+
+///|
+pub extern "js" fn set_text(id : String, text : String) -> Unit =
+  #| (id, text) => { const e = document.getElementById(id); if (e) e.textContent = text; }
+
+///|
+/// Builds the terrain colour texture straight from a CSV of heights (metres).
+/// Sampling and colouring are pure data prep; the terrain itself lives in
+/// common/terrain.mbt.
+pub extern "js" fn gl_terrain_from_csv(gl : WebGL2, size : Int, csv : String) -> Unit =
+  #| (gl, size, csv) => {
+  #|   const parts = csv.split(",");
+  #|   const data = new Uint8Array(size * size * 4);
+  #|   for (let i = 0; i < size * size; i++) {
+  #|     const alt = +parts[i] || -100;
+  #|     let r = 14, g = 43, b = 74;
+  #|     if (alt >= -1) {
+  #|       if (alt < 4) { r = 196; g = 178; b = 120; }
+  #|       else if (alt < 30) { r = 96; g = 122; b = 70; }
+  #|       else { r = 120; g = 120; b = 112; }
+  #|     } else if (alt > -60) {
+  #|       const t = (alt + 60) / 59;
+  #|       r = 14 + t * 20; g = 43 + t * 40; b = 74 + t * 40;
+  #|     }
+  #|     data[i * 4] = r; data[i * 4 + 1] = g; data[i * 4 + 2] = b; data[i * 4 + 3] = 255;
+  #|   }
+  #|   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  #| }

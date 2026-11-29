@@ -92,12 +92,18 @@ pub fn Renderer::new(canvas : Canvas) -> Renderer {
 
 ///|
 /// Uploads the sprite atlas once it is decoded by the browser.
-pub fn Renderer::upload_atlas(self : Renderer, image : ImageEl) -> Unit {
+pub fn Renderer::upload_atlas(self : Renderer, image : ImageEl) -> GlHandle {
   let tex = gl_texture(self.gl)
   gl_bind_texture(self.gl, tex)
   gl_texture_from_image(self.gl, image)
   gl_use(self.gl, self.program)
   gl_uniform1i(self.gl, self.uni_tex, 0)
+  tex
+}
+
+///|
+pub fn Renderer::gl_handle(self : Renderer) -> WebGL2 {
+  self.gl
 }
 
 ///|
@@ -172,4 +178,36 @@ pub fn Renderer::draw(
   gl_attrib_pointer(self.gl, self.attr_pos, 2, 4, 0)
   gl_attrib_pointer(self.gl, self.attr_uv, 2, 4, 2)
   gl_draw_arrays(self.gl, 0, count)
+}
+
+///|
+/// Uploads the terrain colour map (RGBA, size x size) as a texture on unit 0 and
+/// draws it as one world-sized quad.
+pub fn Renderer::upload_terrain(self : Renderer, csv : String, size : Int) -> Unit {
+  let tex = gl_texture(self.gl)
+  gl_bind_texture(self.gl, tex)
+  gl_terrain_from_csv(self.gl, size, csv)
+  gl_use(self.gl, self.program)
+  gl_uniform1i(self.gl, self.uni_tex, 0)
+}
+
+///|
+pub fn Renderer::bind_atlas(self : Renderer, tex : GlHandle) -> Unit {
+  gl_bind_texture(self.gl, tex)
+}
+
+///|
+/// Draws the terrain quad spanning the whole world.
+pub fn Renderer::draw_terrain(
+  self : Renderer,
+  w : Int,
+  h : Int,
+  cam_x : Float,
+  cam_y : Float,
+  zoom : Float,
+  half : Float,
+) -> Unit {
+  let verts = StringBuilder::new()
+  push_quad(verts, 0.0, 0.0, half, half, 0.0, 0.0, 0.0, 1.0, 1.0)
+  self.draw(w, h, cam_x, cam_y, zoom, verts.to_string(), 6)
 }
