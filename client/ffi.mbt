@@ -296,3 +296,25 @@ pub extern "js" fn gl_terrain_from_csv(gl : WebGL2, size : Int, csv : String) ->
   #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   #|   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   #| }
+
+///|
+/// Registers the browser input listeners once (mouse/keys are read by the loop).
+pub extern "js" fn install_input() -> Unit =
+  #| () => {
+  #|   if (window.__mk48_input) return;
+  #|   window.__mk48_input = true;
+  #|   window.__mk48_keys = {};
+  #|   window.addEventListener("keydown", (e) => {
+  #|     window.__mk48_keys[e.code] = true;
+  #|     if (e.code === "Space") e.preventDefault();
+  #|   });
+  #|   window.addEventListener("keyup", (e) => { window.__mk48_keys[e.code] = false; });
+  #|   window.addEventListener("mousemove", (e) => {
+  #|     window.__mk48_mouse_x = e.clientX;
+  #|     window.__mk48_mouse_y = e.clientY;
+  #|   });
+  #|   window.addEventListener("mousedown", () => { window.__mk48_mouse_down = true; });
+  #|   window.addEventListener("mouseup", () => { window.__mk48_mouse_down = false; });
+  #|   window.addEventListener("blur", () => { window.__mk48_keys = {}; window.__mk48_mouse_down = false; });
+  #|   window.addEventListener("contextmenu", (e) => e.preventDefault());
+  #| }

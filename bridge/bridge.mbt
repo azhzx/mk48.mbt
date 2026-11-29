@@ -17,5 +17,13 @@ pub fn probe() -> String {
     world.update(@com.Ticks::from_repr(1))
   }
   let n = world.entities.iter_all().length()
-  "probe ok entities=" + n.to_string()
+  let a0 = match world.terrain.sample(@com.Vec2::new(0.0, 0.0)) {
+    Some(a) => a.to_meters()
+    None => -999.0
+  }
+  let a1 = match world.terrain.sample(@com.Vec2::new(1000.0, 1000.0)) {
+    Some(a) => a.to_meters()
+    None => -999.0
+  }
+  "probe ok entities=" + n.to_string() + " s0=" + a0.to_string() + " s1=" + a1.to_string() + " g=" + @sim.noise_generator(512, 512).to_string() + " g2=" + @sim.noise_generator(600, 500).to_string()
 }

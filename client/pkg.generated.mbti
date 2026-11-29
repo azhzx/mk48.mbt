@@ -82,6 +82,8 @@ pub fn image_by_id(String) -> ImageEl
 
 pub fn image_ready(ImageEl) -> Bool
 
+pub fn install_input() -> Unit
+
 pub fn key_down(String) -> Bool
 
 pub fn mouse_down() -> Bool

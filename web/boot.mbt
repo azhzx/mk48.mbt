@@ -18,6 +18,14 @@ struct App {
 
 ///|
 ///|
+fn player_index_of(tuple : @sim.PlayerTuple) -> @sim.EntityIndex? {
+  match tuple.status() {
+    Alive(entity_index~, ..) => Some(entity_index)
+    _ => None
+  }
+}
+
+///|
 fn player_index(app : App) -> @sim.EntityIndex? {
   match app.tuple.status() {
     Alive(entity_index~, ..) => Some(entity_index)
@@ -40,8 +48,8 @@ fn terrain_csv(world : @sim.World, size : Int) -> String {
   let half = size / 2
   for y = 0; y < size; y = y + 1 {
     for x = 0; x < size; x = x + 1 {
-      let px : Float = Float::from_int(x - half) * (50.0 : Float)
-      let py : Float = Float::from_int(y - half) * (50.0 : Float)
+      let px : Float = Float::from_int(x - half) * (100.0 : Float)
+      let py : Float = Float::from_int(y - half) * (100.0 : Float)
       let alt = match world.terrain.sample(@com.Vec2::new(px, py)) {
         Some(a) => a.to_meters().to_int()
         None => -200
@@ -127,7 +135,8 @@ fn frame(app : App, t_ms : Double) -> Unit {
     app.acc = app.acc - 0.1
   }
   if !app.terrain_uploaded {
-    app.renderer.upload_terrain(terrain_csv(app.world, 256), 256)
+    let csv = terrain_csv(app.world, 256)
+    app.renderer.upload_terrain(csv, 256)
     app.terrain_uploaded = true
   }
   if !app.atlas_uploaded {
@@ -164,9 +173,10 @@ pub fn start() -> Unit {
   if !claim_start() {
     return
   }
+  @client.install_input()
   let canvas = @client.canvas_by_id("game")
   let renderer = @client.Renderer::new(canvas)
-  let world = @sim.World::with_terrain(5000.0, 42UL, @com.Terrain::new())
+  let world = @sim.World::new(5000.0, 42UL)
   let pid = @sim.PlayerId::human(1)
   let tuple = @sim.PlayerTuple::new(@sim.TempPlayer::new(pid, None))
   world.players.insert(pid, tuple)
@@ -176,6 +186,33 @@ pub fn start() -> Unit {
   }
   if world.apply_command(pid, @sim.Command::CmdSpawn(spawn_cmd)) is Some(msg) {
     println("spawn failed: " + msg)
+  }
+  // Put the hull near a coast so the first frame shows land.
+  let mut spawn_x : Float = 0.0
+  let mut spawn_y : Float = 0.0
+  let mut found = false
+  for i = 0; i < 400 && !found; i = i + 1 {
+    let x : Float = Float::from_int(i % 20 - 10) * 250.0
+    let y : Float = Float::from_int(i / 20 - 10) * 250.0
+    match world.terrain.sample(@com.Vec2::new(x, y)) {
+      Some(a) => {
+        if a.to_meters() < -6.0 && a.to_meters() > -40.0 {
+          spawn_x = x
+          spawn_y = y
+          found = true
+        }
+      }
+      None => ()
+    }
+  }
+  if found {
+    match player_index_of(tuple) {
+      Some(idx) => {
+        let boat = world.entities.index(idx)
+        boat.transform.position = @com.Vec2::new(spawn_x, spawn_y)
+      }
+      None => ()
+    }
   }
   let app : App = {
     canvas,
@@ -188,7 +225,7 @@ pub fn start() -> Unit {
     acc: 0.0,
     cam_x: 0.0,
     cam_y: 0.0,
-    zoom: 4.0,
+    zoom: 0.6,
     atlas_tex: @client.gl_texture(renderer.gl_handle()),
   }
   @client.raf(fn(t) { frame(app, t) })
