@@ -1263,7 +1263,8 @@ class Game {
 
       // Submarines dive/surface: altitude_target is Altitude::MIN when submerged.
       if (!isAir && boatData.subkind === 'submarine') {
-        const targetAlt = p.submerge ? -8 : 0;
+        const seabed = terrainAltitude(p.pos[0], p.pos[1]) + 1.0;   // keep the keel clear
+        const targetAlt = p.submerge ? Math.max(-8, Math.min(0, seabed)) : 0;
         const rate = 5.0 * dt;                        // apply_altitude_target(..., 5.0, delta)
         if (p.altitude < targetAlt) p.altitude = Math.min(targetAlt, p.altitude + rate);
         else if (p.altitude > targetAlt) p.altitude = Math.max(targetAlt, p.altitude - rate);
@@ -1739,6 +1740,12 @@ class Game {
       side = tur.positionSide || side;
       mountDir = p.direction + p.turretAngles[arm.turret];
     }
+    // torpedo tubes sit inside the hull: keep the spawn point on the hull centreline
+    // (upstream's armament positions are already inside, this only guards bad data)
+    if (wd.subkind === 'torpedo') {
+      const halfBeam = Math.max(1, ((p.data.width || 4) * 0.5) - 0.5);
+      if (Math.abs(side) > halfBeam) side = Math.sign(side) * halfBeam;
+    }
     const c = Math.cos(mountDir), s = Math.sin(mountDir);
     t.pos = [p.pos[0] + c * fwd - s * side, p.pos[1] + s * fwd + c * side];
 
@@ -1770,7 +1777,8 @@ class Game {
       t.lifespan = wd.lifespan || 10;
     }
     // altitude model (entity.rs apply_altitude_target)
-    t.altitude = 0;
+    if (wd.subkind === 'torpedo') t.altitude = -0.5;
+    else t.altitude = 0;
     if (wd.subkind === 'torpedo') t.altitudeTarget = -0.5;
     else if (wd.subkind === 'depthCharge') t.altitudeTarget = -8;      // sink to bottom
     else if (wd.subkind === 'mine') t.altitudeTarget = -0.5;
@@ -1906,6 +1914,8 @@ class Game {
       const a = bodies[i];
       for (let j = i + 1; j < bodies.length; j++) {
         const b = bodies[j];
+        // altitude: a submerged hull slides under a surface one (entity.rs altitude_overlapping)
+        if (Math.abs((a.altitude || 0) - (b.altitude || 0)) > 1.5) continue;
         const dx = b.pos[0] - a.pos[0], dy = b.pos[1] - a.pos[1];
         const broad = a._r + b._r;
         const d2 = dx * dx + dy * dy;
@@ -2044,8 +2054,15 @@ class Game {
   }
 
   checkPickups() {
-    const p = this.player;
-    if (!p) return;
+    // every boat picks loot up, not just the player
+    for (const boat of Array.from(this.entities.values())) {
+      if (boat.kind !== 'boat' || boat.dead) continue;
+      this.collectFor(boat);
+    }
+  }
+
+  collectFor(boat) {
+    const p = boat;
     for (const e of Array.from(this.entities.values())) {
       if (e.kind !== 'collectible') continue;
       const r = (e.data.length || 2) * 0.55 + (p.data.length || 10) * 0.5;
@@ -2057,17 +2074,20 @@ class Game {
           : e.typeKey === 'coin' ? COIN_VALUE
           : e.typeKey === 'crate' ? 2
           : e.typeKey === 'scrap' ? 2 : 0;
-        this.score += award;
-        // pickup effect: a small sparkle burst + sound
-        this.addAnimation('splash', e.pos, 0.5, Math.max(3, (e.data.length || 2) * 2.5));
-        for (let k = 0; k < 4; k++) {
-          this.particles.push({
-            position: e.pos.slice(),
-            velocity: [Math.cos(k / 4 * TAU) * 6 * Math.random(), Math.sin(k / 4 * TAU) * 6 * Math.random()],
-            color: 1.0, radius: 0.5, smoothness: 0.8, created: this.time,
-          });
+        if (p.isPlayer) this.score += award;
+        else p.score = (p.score || 0) + award;
+        if (p.isPlayer) {
+          // pickup effect: a small sparkle burst + floating score
+          this.addAnimation('splash', e.pos, 0.5, Math.max(3, (e.data.length || 2) * 2.5));
+          for (let k = 0; k < 4; k++) {
+            this.particles.push({
+              position: e.pos.slice(),
+              velocity: [Math.cos(k / 4 * TAU) * 6 * Math.random(), Math.sin(k / 4 * TAU) * 6 * Math.random()],
+              color: 1.0, radius: 0.5, smoothness: 0.8, created: this.time,
+            });
+          }
+          this.showScorePopup(e.pos, award);
         }
-        this.showScorePopup(e.pos, award);
         const heal = (p.data.length > 200) ? 3.0 : (p.data.length > 100) ? 2.0 : 1.0;
         p.hp = Math.min(p.maxHp, p.hp + heal * 1.5);
         this.remove(e);
