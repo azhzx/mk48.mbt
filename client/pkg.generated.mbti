@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "azhzx/mk48/client"
+
+// Values
+pub fn find_sprite(String) -> Sprite?
+
+pub let sprites : Array[Sprite]
+
+// Errors
+
+// Types and methods
+pub(all) struct Sprite {
+  name : String
+  u0 : Float
+  v0 : Float
+  u1 : Float
+  v1 : Float
+  aspect : Float
+}
+pub fn Sprite::uv_rect(Self) -> (Float, Float, Float, Float)
+
+// Type aliases
+
+// Traits

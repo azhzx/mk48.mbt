@@ -428,3 +428,23 @@ test "armament position is a vector" {
   let p = data.armaments[0].position()
   assert_true(p.is_finite())
 }
+
+///|
+test "entity table covers the upstream 137 types with levels up to 10" {
+  let all = EntityType::all()
+  assert_eq(all.length(), 137)
+  assert_eq(level_to_score(10) > level_to_score(9), true)
+  let mut max_level = 0
+  for t in all {
+    let d = t.data()
+    if d.kind is EntityKind::Boat {
+      if d.level > max_level {
+        max_level = d.level
+      }
+    }
+  }
+  assert_eq(max_level, 10)
+  assert_eq(EntityType::Bismarck.data().level, 7)
+  assert_eq(EntityType::Fletcher.data().level, 4)
+  assert_eq(EntityType::Kirov.data().level, 8)
+}

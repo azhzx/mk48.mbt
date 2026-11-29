@@ -604,6 +604,7 @@ pub fn Terrain::post_update(Self, Int32) -> Unit
 pub fn Terrain::pre_update(Self) -> Unit
 pub fn Terrain::sample(Self, Vec2) -> Altitude?
 pub fn Terrain::set_tick(Self, Int32) -> Unit
+pub fn Terrain::updated_chunks(Self) -> Array[ChunkId]
 pub fn Terrain::with_generator((Int32, Int32) -> Int32) -> Self
 
 #derive(@debug.Debug)
