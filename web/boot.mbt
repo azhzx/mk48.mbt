@@ -17,6 +17,10 @@ struct App {
   mut selected : String
   chat : Array[String]
   mut dialog : String
+  mut last_weapons : Int32
+  mut last_score : Int32
+  mut last_hp : Int32
+  mut trails : Array[Trail]
   mut show_names : Bool
   mut show_fps : Bool
   mut atlas_tex : @client.GlHandle
@@ -42,9 +46,48 @@ fn player_index(app : App) -> @sim.EntityIndex? {
 
 ///|
 fn mouse_world(app : App) -> @com.Vec2 {
+  for tr in app.trails {
+    tr.alpha = tr.alpha - 0.02
+  }
+  let alive_trails : Array[Trail] = []
+  for tr in app.trails {
+    if tr.alpha > 0.02 {
+      alive_trails.push(tr)
+    }
+  }
+  app.trails = alive_trails
   match player_index(app) {
     Some(idx) => {
       let boat = app.world.entities.index(idx)
+      if boat.transform.velocity.abs().to_mps() > 1.0 {
+        let v = boat.transform.direction.to_vec()
+        app.trails.push({
+          x: boat.transform.position.x - v.x * (boat.data().length / 2.0),
+          y: boat.transform.position.y - v.y * (boat.data().length / 2.0),
+          alpha: 0.5,
+          size: boat.data().length / 6.0,
+        })
+      }
+      let mut weapons : Int32 = 0
+      for e in app.world.entities.iter_all() {
+        if e.1.data().kind is @com.EntityKind::Weapon {
+          weapons = weapons + 1
+        }
+      }
+      if weapons > app.last_weapons {
+        play_clip("cannon", 0.35)
+      }
+      app.last_weapons = weapons
+      let score = app.world.get_player_view(app.tuple).score()
+      if score > app.last_score {
+        play_clip("collect", 0.5)
+      }
+      app.last_score = score
+      let hp = boat.ticks.0
+      if hp > app.last_hp {
+        play_clip("hit", 0.5)
+      }
+      app.last_hp = hp
       @client.set_html("weapons", armament_html(app, boat))
       @client.set_html("upgrade", upgrade_html(app))
       @client.show("menu", false)
@@ -108,6 +151,11 @@ fn terrain_csv(world : @sim.World, size : Int) -> String {
 fn build_vertices(app : App) -> (String, Int) {
   let verts = StringBuilder::new()
   let mut quads = 0
+  // wake trails: fading quads behind moving boats
+  for tr in app.trails {
+    quads = quads + 1
+    @client.push_quad(verts, tr.x, tr.y, tr.size, tr.size * 0.35, 0.0, 0.0, 0.0, 1.0, 1.0, tr.alpha)
+  }
   let view = app.world.get_player_view(app.tuple)
   for c in view.contacts() {
     if !c.is_boat() {
@@ -132,6 +180,7 @@ fn build_vertices(app : App) -> (String, Int) {
           s.v0,
           s.u1,
           s.v1,
+          1.0,
         )
       }
       None => ()
@@ -228,6 +277,7 @@ pub fn start() -> Unit {
   if !claim_start() {
     return
   }
+  @client.audio_init("data/sprites_audio.ogg")
   @client.install_input()
   @client.install_touch()
   @client.install_chat()
@@ -293,6 +343,10 @@ pub fn start() -> Unit {
     selected: "",
     chat: [],
     dialog: "",
+    last_weapons: 0,
+    last_score: 0,
+    last_hp: 0,
+    trails: [],
     show_names: true,
     show_fps: true,
     atlas_tex: @client.gl_texture(renderer.gl_handle()),
@@ -520,4 +574,20 @@ fn dialog_html(app : App) -> String {
     }
   }
   out.to_string()
+}
+
+///|
+fn play_clip(name : String, volume : Double) -> Unit {
+  match @client.find_clip(name) {
+    Some(c) => @client.audio_play(c.start, c.duration, volume)
+    None => ()
+  }
+}
+
+///|
+struct Trail {
+  x : Float
+  y : Float
+  mut alpha : Float
+  size : Float
 }

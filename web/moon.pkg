@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/core/math" @math,
   "azhzx/mk48/common" @com,
   "azhzx/mk48/sim",
   "azhzx/mk48/client",

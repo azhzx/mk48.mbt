@@ -5,13 +5,16 @@ let sprite_vert : String =
   "#version 300 es\n" +
   "in vec2 a_pos;\n" +
   "in vec2 a_uv;\n" +
+  "in float a_alpha;\n" +
   "uniform vec2 u_view;\n" +
   "uniform vec2 u_camera;\n" +
   "out vec2 v_uv;\n" +
+  "out float v_alpha;\n" +
   "void main() {\n" +
   "  vec2 p = (a_pos - u_camera) / u_view;\n" +
   "  gl_Position = vec4(p.x, -p.y, 0.0, 1.0);\n" +
   "  v_uv = a_uv;\n" +
+  "  v_alpha = a_alpha;\n" +
   "}\n"
 
 ///|
@@ -19,12 +22,13 @@ let sprite_frag : String =
   "#version 300 es\n" +
   "precision mediump float;\n" +
   "in vec2 v_uv;\n" +
+  "in float v_alpha;\n" +
   "uniform sampler2D u_tex;\n" +
   "uniform vec4 u_tint;\n" +
   "out vec4 out_color;\n" +
   "void main() {\n" +
   "  vec4 c = texture(u_tex, v_uv);\n" +
-  "  out_color = vec4(c.rgb * u_tint.rgb, c.a * u_tint.a);\n" +
+  "  out_color = vec4(c.rgb * u_tint.rgb, c.a * u_tint.a * v_alpha);\n" +
   "}\n"
 
 ///|
@@ -34,6 +38,7 @@ pub struct Renderer {
   program : GlHandle
   attr_pos : Int
   attr_uv : Int
+  attr_alpha : Int
   uni_view : GlHandle
   uni_camera : GlHandle
   uni_tex : GlHandle
@@ -82,6 +87,7 @@ pub fn Renderer::new(canvas : Canvas) -> Renderer {
     program,
     attr_pos: gl_attrib(gl, program, "a_pos"),
     attr_uv: gl_attrib(gl, program, "a_uv"),
+    attr_alpha: gl_attrib(gl, program, "a_alpha"),
     uni_view: gl_uniform(gl, program, "u_view"),
     uni_camera: gl_uniform(gl, program, "u_camera"),
     uni_tex: gl_uniform(gl, program, "u_tex"),
@@ -119,6 +125,7 @@ pub fn push_quad(
   v0 : Float,
   u1 : Float,
   v1 : Float,
+  alpha : Float,
 ) -> Unit {
   let c : Float = cos_float(angle)
   let s : Float = sin_float(angle)
@@ -145,6 +152,8 @@ pub fn push_quad(
     out.write_string(u.to_string())
     out.write_string(",")
     out.write_string(v.to_string())
+    out.write_string(",")
+    out.write_string(alpha.to_string())
   }
 }
 
@@ -175,8 +184,9 @@ pub fn Renderer::draw(
   gl_uniform4f(self.gl, self.uni_tint, 1.0, 1.0, 1.0, 1.0)
   gl_bind_buffer(self.gl, self.buffer)
   gl_buffer_data_csv(self.gl, verts)
-  gl_attrib_pointer(self.gl, self.attr_pos, 2, 4, 0)
-  gl_attrib_pointer(self.gl, self.attr_uv, 2, 4, 2)
+  gl_attrib_pointer(self.gl, self.attr_pos, 2, 5, 0)
+  gl_attrib_pointer(self.gl, self.attr_uv, 2, 5, 2)
+  gl_attrib_pointer(self.gl, self.attr_alpha, 1, 5, 4)
   gl_draw_arrays(self.gl, 0, count)
 }
 
@@ -213,6 +223,6 @@ pub fn Renderer::draw_terrain(
   gl_use(self.gl, self.program)
   gl_uniform1i(self.gl, self.uni_tex, 0)
   let verts = StringBuilder::new()
-  push_quad(verts, 0.0, 0.0, half, half, 0.0, 0.0, 0.0, 1.0, 1.0)
+  push_quad(verts, 0.0, 0.0, half, half, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
   self.draw(w, h, cam_x, cam_y, zoom, verts.to_string(), 6)
 }

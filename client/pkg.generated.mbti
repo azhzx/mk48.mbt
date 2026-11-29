@@ -2,6 +2,12 @@
 package "azhzx/mk48/client"
 
 // Values
+pub fn audio_init(String) -> Unit
+
+pub fn audio_play(Double, Double, Double) -> Unit
+
+pub fn audio_ready() -> Bool
+
 pub fn canvas_by_id(String) -> Canvas
 
 pub fn canvas_context(Canvas) -> WebGL2
@@ -11,6 +17,10 @@ pub fn canvas_height(Canvas) -> Int32
 pub fn canvas_resize(Canvas, Int32, Int32) -> Unit
 
 pub fn canvas_width(Canvas) -> Int32
+
+pub let clips : Array[Clip]
+
+pub fn find_clip(String) -> Clip?
 
 pub fn find_sprite(String) -> Sprite?
 
@@ -100,7 +110,7 @@ pub fn mouse_y() -> Int32
 
 pub fn now_ms() -> Double
 
-pub fn push_quad(StringBuilder, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit
+pub fn push_quad(StringBuilder, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit
 
 pub fn raf((Double) -> Unit) -> Unit
 
@@ -137,6 +147,13 @@ pub fn window_width() -> Int32
 // Types and methods
 type Canvas
 
+pub(all) struct Clip {
+  name : String
+  start : Double
+  duration : Double
+  music : Bool
+}
+
 type GlHandle
 
 type ImageEl
@@ -147,6 +164,7 @@ pub struct Renderer {
   program : GlHandle
   attr_pos : Int32
   attr_uv : Int32
+  attr_alpha : Int32
   uni_view : GlHandle
   uni_camera : GlHandle
   uni_tex : GlHandle

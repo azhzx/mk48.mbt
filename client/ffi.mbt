@@ -408,3 +408,42 @@ pub extern "js" fn install_touch() -> Unit =
   #|   }, { passive: true });
   #|   window.addEventListener("touchend", () => { window.__mk48_mouse_down = false; });
   #| }
+
+// ---------------------------------------------------------------- audio
+
+///|
+pub extern "js" fn audio_init(src : String) -> Unit =
+  #| (src) => {
+  #|   if (window.__mk48_audio_ctx) return;
+  #|   const Ctx = window.AudioContext || window.webkitAudioContext;
+  #|   if (!Ctx) return;
+  #|   const ctx = new Ctx();
+  #|   window.__mk48_audio_ctx = ctx;
+  #|   window.__mk48_audio_ready = false;
+  #|   fetch(src)
+  #|     .then((r) => r.arrayBuffer())
+  #|     .then((b) => ctx.decodeAudioData(b))
+  #|     .then((buf) => { window.__mk48_audio_buf = buf; window.__mk48_audio_ready = true; })
+  #|     .catch(() => {});
+  #|   const resume = () => { if (ctx.state === "suspended") ctx.resume(); };
+  #|   window.addEventListener("pointerdown", resume);
+  #|   window.addEventListener("keydown", resume);
+  #| }
+
+///|
+pub extern "js" fn audio_ready() -> Bool =
+  #| () => !!window.__mk48_audio_ready
+
+///|
+pub extern "js" fn audio_play(start : Double, duration : Double, volume : Double) -> Unit =
+  #| (start, duration, volume) => {
+  #|   const ctx = window.__mk48_audio_ctx;
+  #|   const buf = window.__mk48_audio_buf;
+  #|   if (!ctx || !buf || volume <= 0.01) return;
+  #|   const src = ctx.createBufferSource();
+  #|   src.buffer = buf;
+  #|   const gain = ctx.createGain();
+  #|   gain.gain.value = Math.min(1, volume);
+  #|   src.connect(gain).connect(ctx.destination);
+  #|   try { src.start(0, start, duration); } catch (e) {}
+  #| }
