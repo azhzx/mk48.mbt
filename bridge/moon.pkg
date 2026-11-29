@@ -1,0 +1,12 @@
+// MoonBit -> ES module bridge: the world simulation compiled by the JS backend.
+// Build alone:  moon build --target js bridge
+import {
+  "azhzx/mk48/common" @com,
+  "azhzx/mk48/sim",
+}
+
+options(
+  "link": {
+    "js": { "exports": ["probe"], "format": "esm" },
+  },
+)

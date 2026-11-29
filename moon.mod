@@ -21,7 +21,7 @@ license = "AGPL-3.0-or-later"
 
 keywords = [ "game", "naval", "mk48" ]
 
-preferred_target = "wasm"
+preferred_target = "js"
 
 description = "MoonBit rewrite of mk48.io, a multiplayer naval combat game"
 

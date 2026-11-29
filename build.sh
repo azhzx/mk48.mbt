@@ -1,25 +1,27 @@
 #!/bin/bash
-# Build script for mk48.mbt WASM project
+# Build mk48.mbt for the browser: MoonBit -> JavaScript (ES module).
+# Every step is a gate; the script stops at the first failure.
+set -euo pipefail
 
-set -e
+cd "$(dirname "$0")"
 
-echo "Building mk48.mbt..."
-cd /Users/Admin/Desktop/mk48.mbt
-
-echo "Step 1: Check code..."
+echo "==> moon check"
 moon check
 
-echo "Step 2: Build WASM..."
-moon build --target wasm
+echo "==> moon test"
+moon test
 
-echo "Step 3: Copy WASM to web directory..."
-mkdir -p web/static/wasm
-cp target/wasm/release/build/*.wasm web/static/wasm/ 2>/dev/null || true
+echo "==> moon build --target js --release"
+moon build --target js --release
 
-echo ""
-echo "✅ Build complete!"
-echo ""
-echo "Next steps:"
-echo "1. Open web/static/index.html in a browser"
-echo "2. Or serve with: python3 -m http.server 8080 --directory web/static"
-echo ""
+BUNDLE="_build/js/release/build/web/web.js"
+if [ -f "$BUNDLE" ]; then
+  echo "==> install bundle"
+  mkdir -p web/static/pkg
+  cp "$BUNDLE" web/static/pkg/mk48.js
+  ls -la web/static/pkg/mk48.js
+else
+  echo "note: no browser bundle yet (web package pending; sim builds as bridge/cmd)"
+fi
+
+echo "build ok"

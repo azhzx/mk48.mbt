@@ -2,7 +2,6 @@
 package "azhzx/mk48/cmd"
 
 // Values
-pub fn run_demo() -> Unit
 
 // Errors
 
