@@ -118,7 +118,7 @@ function stickAimFor(p, dx, dy, radius, lastDir) {
   return { aim: [Math.cos(ang) * dist, Math.sin(ang) * dist], dir: ang };
 }
 
-const MAX_BOAT_LEVEL = 15;
+let MAX_BOAT_LEVEL = 15;   // replaced with the data's maximum once entities load
 // Terrain::max_world_radius() = SIZE/2 * SCALE = 512 * 25 m of world radius
 const WORLD_RADIUS = 12800;
 
@@ -275,7 +275,7 @@ class Game {
   // whose download is measured in bytes so the bar keeps moving during the atlas load.
   paintLoading() {
     const st = this._loading;
-    if (!st) return;
+    if (!st || st.finished) return;
     // the ten small requests are the first 20%, the three textures the remaining 80%
     const jsonFrac = Math.min(1, st.done / Math.max(1, st.total));
     let imgFrac = 0;
@@ -292,6 +292,7 @@ class Game {
 
   finishLoading() {
     if (!this._loading) return;
+    this._loading.finished = true;
     this._loading.pct = 100;
     this._loading.fill.style.width = '100%';
     this._loading.label.textContent = 'ready';
@@ -321,13 +322,13 @@ class Game {
       const s = String(url);
       if (s.endsWith('.png')) return origFetch(url, opts);   // textures report bytes instead
       return origFetch(url, opts).then(res => {
-        if (this._loading) {
+        if (this._loading && !this._loading.finished) {
           this._loading.done += 1;
           this.setLoading();
         }
         return res;
       }, err => {
-        if (this._loading) {
+        if (this._loading && !this._loading.finished) {
           this._loading.done += 1;
           this.setLoading();
         }
@@ -346,6 +347,10 @@ class Game {
     ]);
     this.entitiesData = ents;
     this.sheet = sheet;
+    // the data only goes up to level 7; use it so the upgrade bar can say "max level"
+    MAX_BOAT_LEVEL = Math.max(1, ...Object.values(ents)
+      .filter(d => d.kind === 'boat')
+      .map(d => d.level || 1));
     this.spriteIndex = {};
     for (const key of Object.keys(sheet.sprites)) {
       this.spriteIndex[key.toLowerCase()] = { name: key, ...sheet.sprites[key] };
@@ -708,7 +713,13 @@ class Game {
       .sort((a, b) => (this.entitiesData[a].level || 1) - (this.entitiesData[b].level || 1));
 
     const levels = Array.from(new Set(all.map(k => this.entitiesData[k].level || 1))).sort((a, b) => a - b);
-    if (!levels.length) { this.shipMenuTypes = []; this.renderShipMenuBar([]); return; }
+    if (!levels.length) {
+      // nothing left to upgrade to: either max level or not enough score yet
+      this.shipMenuTypes = [];
+      this.menuLevels = null;
+      this.renderShipMenuBar([], alive && curLevel >= MAX_BOAT_LEVEL);
+      return;
+    }
     const minLevel = levels[0], maxLevel = levels[levels.length - 1];
     if (this.menuLevel === undefined) this.menuLevel = minLevel;
     this.menuLevel = clamp(this.menuLevel, minLevel, maxLevel);
@@ -717,7 +728,7 @@ class Game {
     this.renderShipMenuBar(this.shipMenuTypes);
   }
 
-  renderShipMenuBar(types) {
+  renderShipMenuBar(types, atMaxLevel) {
     const bar = document.getElementById('ship-menu');
     if (!bar) return;
     const range = this.menuLevels || { min: 1, max: 1 };
@@ -743,6 +754,13 @@ class Game {
         '<div class="ship-lvl">Lv ' + (d.level || 1) + (i < 9 && !paged ? '  [' + (i + 1) + ']' : '') + '</div></div>';
     }).join('');
 
+    if (!types.length) {
+      // keep the progress bar; explain only when there is nothing left to buy ever
+      bar.innerHTML = atMaxLevel
+        ? '<div class="ship-row"><div class="ship-empty">max level</div></div>'
+        : '';
+      return;
+    }
     let html = '';
     if (paged) {
       html += '<div class="ship-arrow" data-dir="-1">◀</div>';
@@ -1286,8 +1304,26 @@ class Game {
         e.lifespan -= dt;
         if (e.lifespan <= 0) this.remove(e);
       } else if (e.kind === 'collectible') {
-        this.applyGuidance(e, e.direction, 0, dt);
-        this.doKinematics(e, dt);
+        // world_physics_radius.rs: collectibles gravitate toward boats in range at 20 m/s
+        let holder = null;
+        let bestD = Infinity;
+        for (const b of this.entities.values()) {
+          if (b.dead || b.kind !== 'boat') continue;
+          const reach = (b.data.length || 10) * 0.5 + 30;
+          const dx = b.pos[0] - e.pos[0], dy = b.pos[1] - e.pos[1];
+          const d2 = dx * dx + dy * dy;
+          if (d2 > reach * reach) continue;
+          if (b.id === e.owner) continue;
+          if (d2 < bestD) { bestD = d2; holder = b; }
+        }
+        if (holder) {
+          e.direction = Math.atan2(holder.pos[1] - e.pos[1], holder.pos[0] - e.pos[0]);
+          e.velSpeed = 20.0;                       // Velocity::from_mps(20.0)
+          this.doKinematics(e, dt);
+        } else {
+          this.applyGuidance(e, e.direction, 0, dt);
+          this.doKinematics(e, dt);
+        }
       }
       if (e.reloadTimer > 0) e.reloadTimer -= dt;
       // world border (world_physics.rs): outside the radius boats take damage and are
@@ -1821,7 +1857,10 @@ class Game {
         // how deep the overlap was and how fast the ships closed it.
         const relSpeed = Math.abs((a.velSpeed || 0) - (b.velSpeed || 0));
         const contactTime = clamp(overlap / Math.max(2, relSpeed) + 0.25, 0.15, 0.6);
-        const base = Math.min(Math.max(0, a.hp), Math.max(0, b.hp)) * contactTime;
+        // world_physics_radius.rs: damage_contribution = max_health - damage * 0.5.
+        // Using the current health directly would decay geometrically and never kill.
+        const contrib = (x) => Math.max(0, x.maxHp - (x.maxHp - x.hp) * 0.5);
+        const base = Math.min(contrib(a), contrib(b)) * contactTime;
         if (base > 0.0001) {
           // collision_multiplier(): hits toward the centre of the hull hurt more
           const mult = 0.6;
@@ -2089,7 +2128,8 @@ class Game {
 
   // tiny "+2" floating text when collecting loot
   showScorePopup(pos, amount) {
-    if (!amount || !this.renderer) return;
+    // the offline simulation runs before the first frame, so there is no view matrix yet
+    if (!amount || !this.renderer || !this.renderer._view) return;
     const el = document.createElement('div');
     el.className = 'score-popup';
     el.textContent = '+' + amount;
@@ -2316,16 +2356,17 @@ class Game {
       const pulse = 0.75 + 0.25 * Math.sin(this.time * 6);
       for (const e of this.entities.values()) {
         if (e.kind !== 'weapon' || e.dead) continue;
-        if (e.owner === p0.id) continue;                 // own weapons don't need a warning
         if (e.data.subkind === 'mine') continue;
+        const own = e.owner === p0.id;
         const dist = Math.hypot(e.pos[0] - p0.pos[0], e.pos[1] - p0.pos[1]);
-        if (dist > range) continue;
+        if (dist > range && !own) continue;
         markers.push({
           pos: e.pos,
           offsetY: (e.data.length || 2) * 0.6 + 6,
           sizePx: 11,
-          color: [1.0, 0.15, 0.12],
-          alpha: 0.55 + 0.45 * pulse,
+          // own torpedoes/missiles are green, hostile ones red
+          color: own ? [0.35, 1.0, 0.45] : [1.0, 0.15, 0.12],
+          alpha: own ? 0.75 : 0.55 + 0.45 * pulse,
         });
       }
     }
@@ -2508,7 +2549,21 @@ class Game {
     const atlasW = 4096, atlasH = 2048;
     const ICON_W = 70, ICON_H = 26;
     let html = groups.map(g => {
-      const info = this.spriteIndex[g.type];
+      // A gun's own sprite is the shell (a handful of pixels); show its turret instead.
+      let iconKey = g.type;
+      const firstArm = (p.data.armaments || []).find(a => String(a.type).toLowerCase() === g.type);
+      if (firstArm && firstArm.turret !== undefined && firstArm.turret !== null &&
+          p.data.turrets && p.data.turrets[firstArm.turret]) {
+        const turretType = p.data.turrets[firstArm.turret].type;
+        if (turretType) iconKey = String(turretType).toLowerCase();
+      }
+      let info = this.spriteIndex[iconKey];
+      if (info) {
+        const u0 = info.uvs;
+        const wpx = (Math.max(u0[0][0], u0[2][0]) - Math.min(u0[0][0], u0[2][0])) * 4096;
+        const hpx = (Math.max(u0[0][1], u0[2][1]) - Math.min(u0[0][1], u0[2][1])) * 2048;
+        if (iconKey !== g.type && (wpx < 4 || hpx < 4)) info = this.spriteIndex[g.type];
+      }
       const label = (this.entitiesData[g.type] && this.entitiesData[g.type].label) || g.type;
       const selected = this.selectedArmament === g.type ? ' selected' : '';
       const empty = g.ready === 0 ? ' empty' : '';
