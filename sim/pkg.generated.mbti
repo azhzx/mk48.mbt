@@ -171,6 +171,7 @@ pub(all) struct Entity {
   player : PlayerTuple?
   mut ticks : @common.Ticks
 }
+pub fn Entity::altitude_bounds(Self, @common.Terrain) -> (@common.Altitude, @common.Altitude)
 pub fn Entity::altitude_overlapping(Self, Self) -> Bool
 pub fn Entity::apply_altitude_target(Self, @common.Terrain, @common.Altitude?, Float, @common.Ticks) -> @common.Altitude
 pub fn Entity::change_entity_type(Self, @common.EntityType, Arena, Bool) -> Unit

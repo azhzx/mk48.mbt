@@ -275,9 +275,10 @@ pub fn World::get_player_view(self : World, tuple : PlayerTuple) -> PlayerView {
     }
   }
 
-  let visual_range_inv = reciprocal(camera.visual)
-  let radar_range_inv = reciprocal(camera.radar)
-  let sonar_range_inv = reciprocal(camera.sonar)
+  // world_outbound.rs: camera.visual.powi(-2), i.e. 1 / range^2.
+  let visual_range_inv = reciprocal_squared(camera.visual)
+  let radar_range_inv = reciprocal_squared(camera.radar)
+  let sonar_range_inv = reciprocal_squared(camera.sonar)
   let max_range = camera.visual.max(camera.radar.max(camera.sonar))
   let close_proximity_squared = match player_entity {
     Some(e) => {
@@ -448,6 +449,15 @@ pub fn World::get_player_view(self : World, tuple : PlayerTuple) -> PlayerView {
   }
 
   { contacts, death_reason, score: player.score, world_radius: self.radius, }
+}
+
+///|
+fn reciprocal_squared(x : Float) -> Float {
+  if x > 0.0 {
+    1.0 / (x * x)
+  } else {
+    1000000000000.0
+  }
 }
 
 ///|

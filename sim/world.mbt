@@ -55,9 +55,12 @@ pub fn World::new_default() -> World {
 pub fn World::update(self : World, delta : @com.Ticks) -> Unit {
   self.tick += delta.0
   self.terrain.set_tick(self.tick)
+  // server.rs: pre_update converts pending chunk edits, post_update clears and regenerates.
+  self.terrain.pre_update()
   self.spawn_statics(delta)
   self.physics(delta)
   self.physics_radius(delta)
+  self.terrain.post_update(self.tick)
   self.arena.recycle()
 
   let mut total_visual_area : Float = 0.0

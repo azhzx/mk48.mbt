@@ -264,14 +264,17 @@ pub fn Entity::update_turret_aim(self : Entity, delta_seconds : Float) -> Unit {
     None => abort("boat's player was not alive in update_turret_aim()")
   }
 
-  self
-  .data()
-  .update_turret_aim(
-    self.transform,
-    FixedArray::from_array(clone_array(self.extension().turrets)),
-    aim_target,
-    delta_seconds,
-  )
+  // entity.rs: aims the extension's own turret array (a clone here meant turrets
+  // never moved, and every azimuth check below used the initial angle).
+  let turrets = self.extension().turrets
+  let angles = FixedArray::make(turrets.length(), @com.angle_zero)
+  for i = 0; i < turrets.length(); i = i + 1 {
+    angles[i] = turrets[i]
+  }
+  self.data().update_turret_aim(self.transform, angles, aim_target, delta_seconds)
+  for i = 0; i < turrets.length(); i = i + 1 {
+    turrets[i] = angles[i]
+  }
 }
 
 ///|
@@ -400,23 +403,13 @@ pub fn Entity::altitude_overlapping(self : Entity, other : Entity) -> Bool {
 
 ///|
 /// Returns the amount altitude changed by.
-pub fn Entity::apply_altitude_target(
+///|
+/// entity.rs: the altitude band a boat/weapon is allowed to occupy.
+pub fn Entity::altitude_bounds(
   self : Entity,
   terrain : @com.Terrain,
-  target : @com.Altitude?,
-  speed : Float,
-  delta : @com.Ticks,
-) -> @com.Altitude {
+) -> (@com.Altitude, @com.Altitude) {
   let data = self.data()
-
-  // This gives a decently wide collision spectrum (that includes zero).
-  let unguided_weapon_altitude = if self.special_altitude_overlap() {
-    @com.altitude_special_overlap_margin
-  } else {
-    @com.altitude_overlap_margin
-  }
-
-  // Max and min target altitudes.
   let max_altitude = if data.kind is Boat {
     @com.altitude_zero
   } else if data.kind is Aircraft {
@@ -449,16 +442,39 @@ pub fn Entity::apply_altitude_target(
     None => @com.altitude_min
   }
 
-  let min_altitude = terrain_sample
-    .max(
-      if data.sub_kind is Submarine {
-        data.depth.mul_float(-1.0)
-      } else {
-        @com.altitude_min
-      },
-    )
-    .max(@com.altitude_unit)
-  let min_altitude = min_altitude.min(max_altitude)
+  // entity.rs: (terrain.max(depth.min).max(...) + data.draft.max(unit)).min(max)
+  let base_altitude = terrain_sample.max(
+    if data.sub_kind is Submarine {
+      data.depth.mul_float(-1.0)
+    } else {
+      @com.altitude_min
+    },
+  )
+  let min_altitude = (base_altitude + data.draft.max(@com.altitude_unit)).min(
+    max_altitude,
+  )
+  (min_altitude, max_altitude)
+}
+
+///|
+pub fn Entity::apply_altitude_target(
+  self : Entity,
+  terrain : @com.Terrain,
+  target : @com.Altitude?,
+  speed : Float,
+  delta : @com.Ticks,
+) -> @com.Altitude {
+  let data = self.data()
+
+  // This gives a decently wide collision spectrum (that includes zero).
+  let unguided_weapon_altitude = if self.special_altitude_overlap() {
+    @com.altitude_special_overlap_margin
+  } else {
+    @com.altitude_overlap_margin
+  }
+
+  let (min_altitude, max_altitude) = self.altitude_bounds(terrain)
+
 
   let target_altitude = (if data.kind is Boat {
     if data.sub_kind is Submarine {

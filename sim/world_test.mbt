@@ -316,3 +316,149 @@ test "entities max world radius is positive" {
 test "growth rate of level to score" {
   assert_true(@com.level_to_score(2) > @com.level_to_score(1))
 }
+
+///|
+/// Builds a world with one human G5 boat, returns (world, tuple, boat index).
+fn spawn_probe_world() -> (World, PlayerTuple, EntityIndex) {
+  let world = World::with_terrain(5000.0, 42UL, @com.Terrain::new())
+  let pid = PlayerId::human(1)
+  let tuple = PlayerTuple::new(TempPlayer::new(pid, None))
+  world.players.insert(pid, tuple)
+  let spawn : SpawnCommand = { player_alias: None, entity_type: @com.EntityType::G5 }
+  ignore(world.apply_command(pid, Command::CmdSpawn(spawn)))
+  let idx = match tuple.status() {
+    Alive(entity_index~, ..) => entity_index
+    _ => abort("spawn failed")
+  }
+  (world, tuple, idx)
+}
+
+///|
+test "visual range: an enemy inside the visual radius is a contact" {
+  let (world, tuple, idx) = spawn_probe_world()
+  let boat = world.entities.index(idx)
+  boat.transform.position = @com.Vec2::new(0.0, 0.0)
+  let data = @com.EntityType::G5.data()
+  let visual = data.camera_range()
+  let enemy = Entity::new(
+    @com.EntityType::Bismarck,
+    Some(PlayerTuple::new(TempPlayer::new(PlayerId::bot(1), None))),
+  )
+  enemy.transform.position = @com.Vec2::new(visual * 0.5, 0.0)
+  world.add(enemy)
+  let view = world.get_player_view(tuple)
+  let found = view.contacts().any(fn(c) { c.id().id == enemy.id.id })
+  assert_true(found)
+}
+
+///|
+test "loot dropped on the water is collected by the boat that touches it" {
+  let (world, tuple, idx) = spawn_probe_world()
+  let boat = world.entities.index(idx)
+  boat.transform.position = @com.Vec2::new(0.0, 0.0)
+  let loot = Entity::new(@com.EntityType::Scrap, None)
+  loot.transform.position = boat.transform.position
+  loot.altitude = @com.altitude_zero
+  world.add(loot)
+  let before = world.get_player_view(tuple).score()
+  world.update(@com.Ticks::from_repr(1))
+  let after = world.get_player_view(tuple).score()
+  assert_eq(after - before, 2)
+}
+
+///|
+test "turret angles follow the aim target" {
+  let world = World::with_terrain(5000.0, 42UL, @com.Terrain::new())
+  let pid = PlayerId::bot(1)
+  let tuple = PlayerTuple::new(TempPlayer::new(pid, None))
+  tuple.set_score(@com.level_to_score(7))
+  world.players.insert(pid, tuple)
+  let spawn : SpawnCommand = { player_alias: None, entity_type: @com.EntityType::Bismarck }
+  ignore(world.apply_command(pid, Command::CmdSpawn(spawn)))
+  let idx = match tuple.status() {
+    Alive(entity_index~, ..) => entity_index
+    _ => abort("spawn failed")
+  }
+  let boat = world.entities.index(idx)
+  boat.transform.position = @com.Vec2::new(0.0, 0.0)
+  let control : Control = {
+    guidance: None,
+    submerge: false,
+    aim_target: Some(@com.Vec2::new(200.0, 200.0)),
+    active: false,
+    fire: None,
+    pay: false,
+  }
+  ignore(world.apply_control(tuple, control))
+  let before = boat.extension().turrets[0]
+  for i = 0; i < 20; i = i + 1 {
+    boat.update_turret_aim(0.1)
+  }
+  let after = boat.extension().turrets[0]
+  assert_true(before != after)
+}
+
+///|
+test "minimum altitude includes the hull draft" {
+  let world = World::with_terrain(5000.0, 42UL, @com.Terrain::new())
+  let boat = Entity::new(
+    @com.EntityType::Bismarck,
+    Some(PlayerTuple::new(TempPlayer::new(PlayerId::bot(1), None))),
+  )
+  let mut x : Float = 0.0
+  let mut y : Float = 0.0
+  let mut sample = @com.Altitude::from_repr(0)
+  for i = 0; i < 400; i = i + 1 {
+    let p = @com.Vec2::new(Float::from_int(i) * (50.0 : Float), Float::from_int(i) * (50.0 : Float))
+    match world.terrain.sample(p) {
+      Some(alt) => {
+        if alt < @com.Altitude::from_repr(-2) {
+          x = p.x
+          y = p.y
+          sample = alt
+          break
+        }
+      }
+      None => ()
+    }
+  }
+  boat.transform.position = @com.Vec2::new(x, y)
+  let (min_altitude, max_altitude) = boat.altitude_bounds(world.terrain)
+  let draft = boat.data().draft.max(@com.altitude_unit)
+  // entity.rs: (terrain.max(...) + draft.max(unit)).min(max)
+  let expected = (sample + draft).min(max_altitude)
+  assert_true(draft > @com.altitude_zero)
+  assert_eq(min_altitude, expected)
+}
+
+///|
+test "a negative armament index is rejected, not dereferenced" {
+  let (world, tuple, _) = spawn_probe_world()
+  let control : Control = {
+    guidance: None,
+    submerge: false,
+    aim_target: None,
+    active: false,
+    fire: Some(-1),
+    pay: false,
+  }
+  let err = world.apply_control(tuple, control)
+  assert_true(err is Some(_))
+}
+
+///|
+test "world update drains the terrain update set" {
+  let world = World::with_terrain(5000.0, 42UL, @com.Terrain::new())
+  let mutation : @com.TerrainMutation = {
+    position: @com.Vec2::new(0.0, 0.0),
+    amount: 40,
+    condition_start: @com.altitude_min,
+    condition_end: @com.altitude_max,
+    clamp_start: @com.altitude_min,
+    clamp_end: @com.altitude_max,
+  }
+  ignore(world.terrain.modify(mutation))
+  assert_true(world.terrain.updated_chunks().length() > 0)
+  world.update(@com.Ticks::from_repr(1))
+  assert_eq(world.terrain.updated_chunks().length(), 0)
+}

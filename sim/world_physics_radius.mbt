@@ -412,7 +412,8 @@ pub fn World::physics_radius(self : World, delta : @com.Ticks) -> Unit {
           0
         }
 
-        match collectibles[0].player {
+        // world_physics_radius.rs: the *collector* is the boat, not the loot's owner.
+        match boats[0].player {
           Some(collector) =>
             mutate(collectibles[0], CollectedBy(collector, score))
           None => ()

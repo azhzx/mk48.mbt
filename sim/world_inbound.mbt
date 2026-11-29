@@ -288,7 +288,8 @@ pub fn World::apply_fire(
       let data = entity.data()
 
       let index = armament_index_in
-      if index >= data.armaments.length() {
+      // world_inbound.rs casts to usize, so a negative index is simply out of bounds.
+      if index < 0 || index >= data.armaments.length() {
         return Some("armament index out of bounds")
       }
 

@@ -749,6 +749,12 @@ fn Terrain::mutate_pixel(
 }
 
 ///|
+/// Chunks modified since the last post_update (server.rs sends these to clients).
+pub fn Terrain::updated_chunks(self : Terrain) -> Array[ChunkId] {
+  self.updated.ids()
+}
+
+///|
 /// pre_update is called once before all clients receive updates after physics
 /// each tick.
 pub fn Terrain::pre_update(self : Terrain) -> Unit {
