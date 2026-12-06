@@ -21,6 +21,8 @@ pub const WORLD_ARCTIC : Float = 1250.0
 
 pub const WORLD_TROPICS : Float = -2250.0
 
+pub let bot_auto : BotOptions
+
 pub fn clamp_y_to_strict_area_border(@common.EntityType, Float) -> Float
 
 pub fn[T] clone_array(Array[T]) -> Array[T]
@@ -50,6 +52,8 @@ pub fn soft_area_border(@common.EntityType) -> (Float, Bool)
 pub fn strict_area_border(@common.EntityType) -> (Float, Bool)?
 
 pub fn strict_area_border_normal(@common.EntityType) -> @common.Vec2?
+
+pub fn target_bot_count(BotOptions, Int32) -> Int32
 
 // Errors
 
@@ -86,6 +90,12 @@ pub fn Bot::update(Self, World, PlayerTuple, PlayerId) -> BotAction
 pub(all) enum BotAction {
   Act(Command)
   Quit
+}
+
+pub struct BotOptions {
+  min_bots : Int32
+  max_bots : Int32
+  bot_percent : Int32
 }
 
 type Camera
@@ -291,6 +301,7 @@ pub fn PlayerTuple::extension(Self) -> EntityExtension
 pub fn PlayerTuple::is_alive(Self) -> Bool
 pub fn PlayerTuple::new(TempPlayer) -> Self
 pub fn PlayerTuple::score(Self) -> Int32
+pub fn PlayerTuple::set_alias(Self, String) -> Unit
 pub fn PlayerTuple::set_score(Self, Int32) -> Unit
 pub fn PlayerTuple::status(Self) -> Status
 

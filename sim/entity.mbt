@@ -94,8 +94,13 @@ pub fn Entity::change_entity_type(
   // Change the extension to correspond with the new type.
   extension.change_entity_type(entity_type)
 
-  // Finish by (un)reloading: consume in parity order.
+  // Finish by (un)reloading: consume in parity order. Upstream uses
+  // `break 'outer`, which (unlike a return) still runs the turret pre-aim below.
+  let mut reloads_consumed = false
   for parity in [0, 1] {
+    if reloads_consumed {
+      break
+    }
     for i = 0; i < extension.reloads.length(); i = i + 1 {
       if i % 2 != parity {
         continue
@@ -106,7 +111,8 @@ pub fn Entity::change_entity_type(
         extension.reloads[i] = @com.Ticks::from_repr(to_consume)
         total_reload -= to_consume
         if total_reload == 0 {
-          return
+          reloads_consumed = true
+          break
         }
       }
     }
@@ -193,7 +199,9 @@ pub fn Entity::collides_with(
   } else if data.kind is Boat &&
     other_data.sub_kind is DepthCharge &&
     self.altitude.is_submerged() {
-    self.is_in_proximity_to(other, @com.DEPTH_CHARGE_PROXIMITY)
+    // Proximity is measured against the boat's hull, so the depth charge is
+    // the receiver (upstream: other.is_in_proximity_to(self, ...)).
+    other.is_in_proximity_to(self, @com.DEPTH_CHARGE_PROXIMITY)
   } else if data.sub_kind is DepthCharge &&
     other_data.kind is Boat &&
     other.altitude.is_submerged() {
@@ -271,7 +279,9 @@ pub fn Entity::update_turret_aim(self : Entity, delta_seconds : Float) -> Unit {
   for i = 0; i < turrets.length(); i = i + 1 {
     angles[i] = turrets[i]
   }
-  self.data().update_turret_aim(self.transform, angles, aim_target, delta_seconds)
+  self
+  .data()
+  .update_turret_aim(self.transform, angles, aim_target, delta_seconds)
   for i = 0; i < turrets.length(); i = i + 1 {
     turrets[i] = angles[i]
   }
@@ -403,6 +413,7 @@ pub fn Entity::altitude_overlapping(self : Entity, other : Entity) -> Bool {
 
 ///|
 /// Returns the amount altitude changed by.
+
 ///|
 /// entity.rs: the altitude band a boat/weapon is allowed to occupy.
 pub fn Entity::altitude_bounds(
@@ -474,7 +485,6 @@ pub fn Entity::apply_altitude_target(
   }
 
   let (min_altitude, max_altitude) = self.altitude_bounds(terrain)
-
 
   let target_altitude = (if data.kind is Boat {
     if data.sub_kind is Submarine {

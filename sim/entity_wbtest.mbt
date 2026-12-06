@@ -2,11 +2,18 @@
 
 ///|
 fn flat_world() -> World {
-  World::with_terrain(5000.0, 7UL, @com.Terrain::with_generator(fn(_x, _y) { 0 }))
+  World::with_terrain(
+    5000.0,
+    7UL,
+    @com.Terrain::with_generator(fn(_x, _y) { 0 }),
+  )
 }
 
 ///|
-fn player_boat(world : World, type_ : @com.EntityType) -> (PlayerId, PlayerTuple, Entity) {
+fn player_boat(
+  world : World,
+  type_ : @com.EntityType,
+) -> (PlayerId, PlayerTuple, Entity) {
   let id = PlayerId::human(1)
   let tuple = PlayerTuple::new(TempPlayer::new(id, None))
   world.players.insert(id, tuple)
@@ -75,7 +82,9 @@ test "repair saturates at zero" {
 ///|
 test "kill in damages gradually" {
   let e = Entity::new(@com.EntityType::G5, None)
-  assert_false(e.kill_in(@com.Ticks::from_repr(1), @com.Ticks::from_whole_secs(4)))
+  assert_false(
+    e.kill_in(@com.Ticks::from_repr(1), @com.Ticks::from_whole_secs(4)),
+  )
   assert_true(e.ticks.0 > 0)
 }
 
@@ -274,7 +283,10 @@ test "repair mutation heals a hull" {
   let _ = added.damage(@com.Ticks::from_repr(5))
   let before = added.ticks.0
   let _ = Mutation::Repair(@com.Ticks::from_whole_secs(1)).apply(
-    world, idx, @com.Ticks::from_repr(1), false,
+    world,
+    idx,
+    @com.Ticks::from_repr(1),
+    false,
   )
   assert_true(added.ticks.0 <= before)
   assert_true(e.ticks.0 <= before)
@@ -317,7 +329,12 @@ test "update turret aim respects azimuth limits" {
 test "apply altitude target stays within the altitude range" {
   let terrain = @com.Terrain::with_generator(fn(_x, _y) { 0 })
   let e = Entity::new(@com.EntityType::G5, None)
-  let alt = e.apply_altitude_target(terrain, None, 100.0, @com.Ticks::from_repr(10))
+  let alt = e.apply_altitude_target(
+    terrain,
+    None,
+    100.0,
+    @com.Ticks::from_repr(10),
+  )
   assert_true(alt.0 <= 127)
 }
 
@@ -330,4 +347,26 @@ test "entity index roundtrip through the world" {
   let (idx, stored) = entries[0]
   assert_true(EntityIndex::changed(idx, stored) == false)
   assert_eq(stored.entity_type, e.entity_type)
+}
+
+///|
+test "depth charge proximity uses the boat hull, not the charge hull" {
+  let world = flat_world()
+  let (_, _, boat) = player_boat(world, @com.EntityType::G5)
+  let data = boat.data()
+  boat.transform.position = @com.Vec2::zero()
+  boat.transform.direction = @com.Angle::from_repr(0)
+  boat.altitude = @com.Altitude::from_repr(-5)
+  // Just beyond the bow but inside the 30 m proximity margin measured from
+  // the hull: upstream `other.is_in_proximity_to(self, ...)` must explode.
+  let mut charge_type : @com.EntityType = @com.EntityType::Mark18
+  for t in @com.EntityType::all() {
+    if t.data().sub_kind is @com.EntitySubKind::DepthCharge {
+      charge_type = t
+    }
+  }
+  let charge = Entity::new(charge_type, None)
+  charge.transform.position = @com.Vec2::new(data.length * 0.5 + 25.0, 0.0)
+  assert_true(boat.collides_with(charge, 0.5))
+  assert_true(charge.collides_with(boat, 0.5))
 }

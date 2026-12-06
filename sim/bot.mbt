@@ -368,25 +368,6 @@ pub fn Bot::update(
 }
 
 ///|
-/// Random bot name (simplified port of kodiak's random_bot_name).
-let bot_name_prefixes : FixedArray[String] = FixedArray::from_array([
-  "HMS", "USS", "IJN", "KMS", "SMS", "ORP", "BAP", "ARA", "INS", "ROKS",
-])
-
-///|
-let bot_name_suffixes : FixedArray[String] = FixedArray::from_array([
-  "Zeal", "Fury", "Ghost", "Storm", "Wave", "Thunder", "Nova", "Viper", "Falcon",
-  "Tide", "Reef", "Shard", "Comet", "Gale",
-])
-
-///|
-pub fn random_bot_name(rng : Rng) -> String {
-  let p = bot_name_prefixes[rng.gen_range_i32(0, bot_name_prefixes.length() - 1)]
-  let s = bot_name_suffixes[rng.gen_range_i32(0, bot_name_suffixes.length() - 1)]
-  "\{p} \{s}"
-}
-
-///|
 /// Spawns a bot player into the world.
 pub fn World::add_bot(self : World, bot_index : Int32) -> PlayerId {
   let player_id = PlayerId::bot(bot_index)

@@ -196,25 +196,37 @@ test "cardinal4 angle" {
 
 ///|
 test "angle abs" {
-  assert_eq(Angle::from_degrees(-45.0).abs().to_degrees(), Angle::from_degrees(45.0).abs().to_degrees())
+  assert_eq(
+    Angle::from_degrees(-45.0).abs().to_degrees(),
+    Angle::from_degrees(45.0).abs().to_degrees(),
+  )
 }
 
 ///|
 test "angle clamp_magnitude keeps small" {
   let limit = Angle::from_degrees(10.0)
-  assert_true((Angle::from_degrees(5.0).clamp_magnitude(limit).to_degrees() - 5.0).abs() < 0.01)
+  assert_true(
+    (Angle::from_degrees(5.0).clamp_magnitude(limit).to_degrees() - 5.0).abs() <
+    0.01,
+  )
 }
 
 ///|
 test "angle clamp_magnitude clamps positive" {
   let limit = Angle::from_degrees(10.0)
-  assert_true((Angle::from_degrees(40.0).clamp_magnitude(limit).to_degrees() - 10.0).abs() < 0.01)
+  assert_true(
+    (Angle::from_degrees(40.0).clamp_magnitude(limit).to_degrees() - 10.0).abs() <
+    0.01,
+  )
 }
 
 ///|
 test "angle clamp_magnitude clamps negative" {
   let limit = Angle::from_degrees(10.0)
-  assert_true((Angle::from_degrees(-40.0).clamp_magnitude(limit).to_degrees() + 10.0).abs() < 0.01)
+  assert_true(
+    (Angle::from_degrees(-40.0).clamp_magnitude(limit).to_degrees() + 10.0).abs() <
+    0.01,
+  )
 }
 
 ///|
@@ -236,7 +248,7 @@ test "angle lerp midpoint" {
 test "angle add sub inverse" {
   let a = Angle::from_degrees(30.0)
   let b = Angle::from_degrees(20.0)
-  assert_eq((a + b) - b, a)
+  assert_eq(a + b - b, a)
 }
 
 ///|
@@ -247,7 +259,9 @@ test "angle neg twice is identity" {
 
 ///|
 test "angle mul_float scales" {
-  assert_true((Angle::from_degrees(10.0).mul_float(2.0).to_degrees() - 20.0).abs() < 0.1)
+  assert_true(
+    (Angle::from_degrees(10.0).mul_float(2.0).to_degrees() - 20.0).abs() < 0.1,
+  )
 }
 
 ///|
@@ -319,7 +333,7 @@ test "ticks mul_float" {
 test "ticks add sub inverse" {
   let a = Ticks::from_repr(7)
   let b = Ticks::from_repr(3)
-  assert_eq((a + b) - b, a)
+  assert_eq(a + b - b, a)
 }
 
 ///|
@@ -383,7 +397,10 @@ test "altitude clamp" {
 test "altitude clamp_magnitude" {
   let lim = Altitude::from_repr(4)
   assert_eq(Altitude::from_repr(9).clamp_magnitude(lim), lim)
-  assert_eq(Altitude::from_repr(-9).clamp_magnitude(lim), Altitude::from_repr(-4))
+  assert_eq(
+    Altitude::from_repr(-9).clamp_magnitude(lim),
+    Altitude::from_repr(-4),
+  )
 }
 
 ///|
@@ -406,7 +423,7 @@ test "altitude difference" {
 test "altitude add sub neg" {
   let a = Altitude::from_repr(5)
   let b = Altitude::from_repr(3)
-  assert_eq((a + b) - b, a)
+  assert_eq(a + b - b, a)
   assert_eq(-a + a, altitude_zero)
 }
 
@@ -446,7 +463,10 @@ test "velocity clamp" {
 test "velocity clamp_magnitude" {
   let lim = Velocity::from_repr(4)
   assert_eq(velocity_max.clamp_magnitude(lim), lim)
-  assert_eq(Velocity::from_repr(-9).clamp_magnitude(lim), Velocity::from_repr(-4))
+  assert_eq(
+    Velocity::from_repr(-9).clamp_magnitude(lim),
+    Velocity::from_repr(-4),
+  )
 }
 
 ///|
@@ -463,7 +483,7 @@ test "velocity difference" {
 test "velocity add sub neg" {
   let a = Velocity::from_repr(6)
   let b = Velocity::from_repr(2)
-  assert_eq((a + b) - b, a)
+  assert_eq(a + b - b, a)
   assert_eq(-a + a, velocity_zero)
 }
 

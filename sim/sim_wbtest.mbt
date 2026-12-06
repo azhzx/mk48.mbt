@@ -57,14 +57,14 @@ test "player can spawn, drive, and gain score" {
 ///|
 test "sat collision axis aligned" {
   let t : @com.Transform = {
-    position : @com.Vec2::new(60.0, 0.0),
-    direction : @com.angle_zero,
-    velocity : @com.Velocity::from_mps(14.0),
+    position: @com.Vec2::new(60.0, 0.0),
+    direction: @com.angle_zero,
+    velocity: @com.Velocity::from_mps(14.0),
   }
   let other : @com.Transform = {
-    position : @com.Vec2::zero(),
-    direction : @com.angle_zero,
-    velocity : @com.velocity_zero,
+    position: @com.Vec2::zero(),
+    direction: @com.angle_zero,
+    velocity: @com.velocity_zero,
   }
   assert_true(
     sat_collision(

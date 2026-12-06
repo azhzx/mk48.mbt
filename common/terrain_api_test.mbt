@@ -9,8 +9,8 @@ fn flat_terrain(height : Int32) -> Terrain {
 test "terrain at returns the high nibble of the generator" {
   // the map stores 4 bits of height per cell, so 200 (0b11001000) becomes 192
   let terrain = flat_terrain(200)
-  assert_eq(terrain.at(Coord::{ x: 512, y: 512 }), 192)
-  assert_eq(terrain.at(Coord::{ x: 0, y: 0 }), 192)
+  assert_eq(terrain.at(Coord::{ x: 512, y: 512, }), 192)
+  assert_eq(terrain.at(Coord::{ x: 0, y: 0, }), 192)
 }
 
 ///|
@@ -43,7 +43,10 @@ test "land in square detects water" {
 
 ///|
 test "max world radius matches the terrain constants" {
-  assert_eq(Terrain::max_world_radius(), Float::from_int(TERRAIN_SIZE / 2) * TERRAIN_SCALE)
+  assert_eq(
+    Terrain::max_world_radius(),
+    Float::from_int(TERRAIN_SIZE / 2) * TERRAIN_SCALE,
+  )
 }
 
 ///|
@@ -90,7 +93,9 @@ test "modify lowers the terrain" {
 ///|
 test "modify returns a result" {
   let terrain = flat_terrain(200)
-  assert_true(terrain.modify(TerrainMutation::simple(Vec2::zero(), -10.0)).is_some())
+  assert_true(
+    terrain.modify(TerrainMutation::simple(Vec2::zero(), -10.0)).is_some(),
+  )
 }
 
 ///|
@@ -100,7 +105,9 @@ test "collides with terrain when the keel is underground" {
     transform: Transform::from_position(Vec2::zero()),
     dimensions: Vec2::new(20.0, 5.0),
   }
-  assert_true(terrain.collides_with(dt, Altitude::from_repr(-100), 0.5).is_some())
+  assert_true(
+    terrain.collides_with(dt, Altitude::from_repr(-100), 0.5).is_some(),
+  )
 }
 
 ///|
@@ -115,7 +122,7 @@ test "no collision in open water" {
 
 ///|
 test "coord roundtrips through corner" {
-  let c = Coord::{ x: 512, y: 512 }
+  let c = Coord::{ x: 512, y: 512, }
   assert_eq(c.corner(), Vec2::zero())
 }
 
@@ -138,7 +145,7 @@ test "coord from far outside is none" {
 
 ///|
 test "chunk id base contains the coord" {
-  let c = Coord::{ x: 70, y: 7 }
+  let c = Coord::{ x: 70, y: 7, }
   let base = ChunkId::from_coord(c).as_coord()
   assert_true(base.x <= c.x && base.y <= c.y)
   assert_true(c.x - base.x < 64 && c.y - base.y < 64)
@@ -148,13 +155,13 @@ test "chunk id base contains the coord" {
 test "chunk set empty" {
   let set = ChunkSet::new()
   assert_true(set.is_empty())
-  assert_false(set.contains(ChunkId::{ x: 0, y: 0 }))
+  assert_false(set.contains(ChunkId::{ x: 0, y: 0, }))
 }
 
 ///|
 test "chunk set add and contains" {
   let set = ChunkSet::new()
-  let id = ChunkId::{ x: 1, y: 2 }
+  let id = ChunkId::{ x: 1, y: 2, }
   set.add(id)
   assert_true(set.contains(id))
   assert_false(set.is_empty())
@@ -171,7 +178,7 @@ test "chunk set radius covers the centre" {
 test "chunk set union" {
   let a = ChunkSet::new()
   let b = ChunkSet::new()
-  let id = ChunkId::{ x: 3, y: 3 }
+  let id = ChunkId::{ x: 3, y: 3, }
   a.add(id)
   assert_true(a.union(b).contains(id))
 }
@@ -180,15 +187,15 @@ test "chunk set union" {
 test "chunk set intersection is empty for disjoint sets" {
   let a = ChunkSet::new()
   let b = ChunkSet::new()
-  a.add(ChunkId::{ x: 0, y: 0 })
-  b.add(ChunkId::{ x: 9, y: 9 })
+  a.add(ChunkId::{ x: 0, y: 0, })
+  b.add(ChunkId::{ x: 9, y: 9, })
   assert_true(a.intersection(b).is_empty())
 }
 
 ///|
 test "chunk set inverse flips membership" {
   let set = ChunkSet::new()
-  let id = ChunkId::{ x: 0, y: 0 }
+  let id = ChunkId::{ x: 0, y: 0, }
   set.add(id)
   let inv = set.inverse()
   assert_false(inv.contains(id))
@@ -206,21 +213,21 @@ test "chunk codec roundtrip" {
   let chunk = Chunk::zero()
   let bytes = chunk.to_bytes()
   let copy = Chunk::from_bytes(bytes)
-  assert_eq(copy.at(Coord::{ x: 3, y: 4 }), chunk.at(Coord::{ x: 3, y: 4 }))
+  assert_eq(copy.at(Coord::{ x: 3, y: 4, }), chunk.at(Coord::{ x: 3, y: 4, }))
 }
 
 ///|
 test "chunk set and at" {
   let chunk = Chunk::zero()
-  let c = Coord::{ x: 1, y: 1 }
+  let c = Coord::{ x: 1, y: 1, }
   chunk.set(c, 112)
   assert_eq(chunk.at(c), 112)
 }
 
 ///|
 test "chunk new uses the generator" {
-  let chunk = Chunk::new(ChunkId::{ x: 0, y: 0 }, fn(_x, _y) { 42 })
-  assert_eq(chunk.at(Coord::{ x: 0, y: 0 }), 32)
+  let chunk = Chunk::new(ChunkId::{ x: 0, y: 0, }, fn(_x, _y) { 42 })
+  assert_eq(chunk.at(Coord::{ x: 0, y: 0, }), 32)
 }
 
 ///|
@@ -233,7 +240,7 @@ test "hilbert roundtrip" {
 
 ///|
 test "mod roundtrip" {
-  let m = Mod::new(RelativeCoord::{ x: 2, y: 3 }, 64)
+  let m = Mod::new(RelativeCoord::{ x: 2, y: 3, }, 64)
   let (coord, value) = m.to_coord_and_value()
   assert_eq(coord.x, 2)
   assert_eq(coord.y, 3)
@@ -242,7 +249,7 @@ test "mod roundtrip" {
 
 ///|
 test "mod byte roundtrip" {
-  let m = Mod::new(RelativeCoord::{ x: 1, y: 2 }, 64)
+  let m = Mod::new(RelativeCoord::{ x: 1, y: 2, }, 64)
   let (b0, b1) = m.to_bytes()
   let back = Mod::from_bytes(b0, b1)
   let (coord, value) = back.to_coord_and_value()

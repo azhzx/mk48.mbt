@@ -20,7 +20,11 @@ pub fn Arena::new() -> Arena {
   {
     free_ids: [],
     next_id: 0,
-    delay_recycle: FixedArray::make(@com.MAX_KEEP_ALIVE_TICKS + 1, []),
+    // Upstream sizes this ring buffer to
+    // `MAX_KEEP_ALIVE.0.next_power_of_two()` = next_power_of_two(10) = 16.
+    // `makei` is required: `make(16, [])` would fill every slot with the
+    // same array reference.
+    delay_recycle: FixedArray::makei(16, _ => []),
     delay_index: 0,
     counts: FixedArray::make(@com.ENTITY_TYPE_COUNT, 0),
   }
@@ -105,8 +109,11 @@ pub fn Arena::drop_entity(
   id : EntityId,
 ) -> Unit {
   self.decrement_count(entity_type)
-  let front = self.delay_recycle[self.delay_index]
-  front.push(id)
+  // Upstream pushes into the ring buffer's back slot; that slot becomes the
+  // front (and is freed) 15 ticks later.
+  let len = self.delay_recycle.length()
+  let back = (self.delay_index + len - 1) % len
+  self.delay_recycle[back].push(id)
 }
 
 ///|

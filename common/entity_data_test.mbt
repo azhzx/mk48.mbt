@@ -284,7 +284,9 @@ test "sensors max_range picks the widest sensor" {
 test "sensors any reflects the ranges" {
   for t in EntityType::all() {
     let s = t.data().sensors
-    let expected = s.visual.range > 0.0 || s.radar.range > 0.0 || s.sonar.range > 0.0
+    let expected = s.visual.range > 0.0 ||
+      s.radar.range > 0.0 ||
+      s.sonar.range > 0.0
     assert_eq(s.any(), expected)
   }
 }
@@ -364,13 +366,17 @@ test "can_upgrade_to requires the same kind" {
 
 ///|
 test "can_upgrade_to allows a bigger boat" {
-  assert_true(EntityType::G5.can_upgrade_to(EntityType::Bismarck, 1000000, true))
+  assert_true(
+    EntityType::G5.can_upgrade_to(EntityType::Bismarck, 1000000, true),
+  )
 }
 
 ///|
 test "can_upgrade_to requires the score" {
   let need = level_to_score(EntityType::Fletcher.data().level)
-  assert_false(EntityType::G5.can_upgrade_to(EntityType::Fletcher, need - 1, true))
+  assert_false(
+    EntityType::G5.can_upgrade_to(EntityType::Fletcher, need - 1, true),
+  )
 }
 
 ///|
@@ -391,11 +397,16 @@ test "reduced lifespan saturates at zero" {
 
 ///|
 test "keep alive range is ordered" {
-  for k in [
-    EntityKind::Aircraft, EntityKind::Boat, EntityKind::Collectible,
-    EntityKind::Decoy, EntityKind::Obstacle, EntityKind::Turret,
-    EntityKind::Weapon,
-  ] {
+  for
+    k in [
+      EntityKind::Aircraft,
+      EntityKind::Boat,
+      EntityKind::Collectible,
+      EntityKind::Decoy,
+      EntityKind::Obstacle,
+      EntityKind::Turret,
+      EntityKind::Weapon,
+    ] {
     let r = k.keep_alive()
     assert_true(r.start.0 <= r.end.0)
   }

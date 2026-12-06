@@ -25,5 +25,14 @@ pub fn probe() -> String {
     Some(a) => a.to_meters()
     None => -999.0
   }
-  "probe ok entities=" + n.to_string() + " s0=" + a0.to_string() + " s1=" + a1.to_string() + " g=" + @sim.noise_generator(512, 512).to_string() + " g2=" + @sim.noise_generator(600, 500).to_string()
+  "probe ok entities=" +
+  n.to_string() +
+  " s0=" +
+  a0.to_string() +
+  " s1=" +
+  a1.to_string() +
+  " g=" +
+  @sim.noise_generator(512, 512).to_string() +
+  " g2=" +
+  @sim.noise_generator(600, 500).to_string()
 }

@@ -309,7 +309,7 @@ test "lerp midpoint" {
 
 ///|
 test "deterministic atan2 quadrants" {
-  let mut deg: Float = 0.0
+  let mut deg : Float = 0.0
   deg = deterministic_atan2(0.0, 1.0)
   assert_true(deg.abs() < 0.001)
   deg = deterministic_atan2(1.0, 0.0)

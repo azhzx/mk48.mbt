@@ -196,8 +196,13 @@ test "sat collision rejects distant hulls" {
   let b = @com.Transform::from_position(@com.Vec2::new(1000.0, 0.0))
   assert_false(
     sat_collision(
-      a, @com.Vec2::new(10.0, 2.0), 5.0,
-      b, @com.Vec2::new(10.0, 2.0), 5.0, 0.0,
+      a,
+      @com.Vec2::new(10.0, 2.0),
+      5.0,
+      b,
+      @com.Vec2::new(10.0, 2.0),
+      5.0,
+      0.0,
     ),
   )
 }
@@ -215,12 +220,15 @@ test "outside strict area is false at the origin" {
 
 ///|
 test "outside strict area is true north of the arctic" {
-  assert_true(outside_strict_area(@com.EntityType::Dredger, @com.Vec2::new(0.0, 1.0e7)))
+  assert_true(
+    outside_strict_area(@com.EntityType::Dredger, @com.Vec2::new(0.0, 1.0e7)),
+  )
 }
 
 ///|
 test "distance to strict border is positive inside" {
-  match distance_to_strict_area_border(@com.EntityType::Dredger, @com.Vec2::zero()) {
+  match
+    distance_to_strict_area_border(@com.EntityType::Dredger, @com.Vec2::zero()) {
     Some(d) => assert_true(d > 0.0)
     None => assert_true(false)
   }
@@ -228,7 +236,10 @@ test "distance to strict border is positive inside" {
 
 ///|
 test "boats have no strict border" {
-  assert_true(distance_to_strict_area_border(@com.EntityType::G5, @com.Vec2::zero()) is None)
+  assert_true(
+    distance_to_strict_area_border(@com.EntityType::G5, @com.Vec2::zero())
+    is None,
+  )
 }
 
 ///|
@@ -239,7 +250,9 @@ test "soft area border is bounded" {
 
 ///|
 test "clamp y keeps a dredger south of the arctic" {
-  assert_true(clamp_y_to_strict_area_border(@com.EntityType::Dredger, 1.0e7) < 1.0e7)
+  assert_true(
+    clamp_y_to_strict_area_border(@com.EntityType::Dredger, 1.0e7) < 1.0e7,
+  )
 }
 
 ///|
@@ -324,7 +337,10 @@ fn spawn_probe_world() -> (World, PlayerTuple, EntityIndex) {
   let pid = PlayerId::human(1)
   let tuple = PlayerTuple::new(TempPlayer::new(pid, None))
   world.players.insert(pid, tuple)
-  let spawn : SpawnCommand = { player_alias: None, entity_type: @com.EntityType::G5 }
+  let spawn : SpawnCommand = {
+    player_alias: None,
+    entity_type: @com.EntityType::G5,
+  }
   ignore(world.apply_command(pid, Command::CmdSpawn(spawn)))
   let idx = match tuple.status() {
     Alive(entity_index~, ..) => entity_index
@@ -373,7 +389,10 @@ test "turret angles follow the aim target" {
   let tuple = PlayerTuple::new(TempPlayer::new(pid, None))
   tuple.set_score(@com.level_to_score(7))
   world.players.insert(pid, tuple)
-  let spawn : SpawnCommand = { player_alias: None, entity_type: @com.EntityType::Bismarck }
+  let spawn : SpawnCommand = {
+    player_alias: None,
+    entity_type: @com.EntityType::Bismarck,
+  }
   ignore(world.apply_command(pid, Command::CmdSpawn(spawn)))
   let idx = match tuple.status() {
     Alive(entity_index~, ..) => entity_index
@@ -409,16 +428,18 @@ test "minimum altitude includes the hull draft" {
   let mut y : Float = 0.0
   let mut sample = @com.Altitude::from_repr(0)
   for i = 0; i < 400; i = i + 1 {
-    let p = @com.Vec2::new(Float::from_int(i) * (50.0 : Float), Float::from_int(i) * (50.0 : Float))
+    let p = @com.Vec2::new(
+      Float::from_int(i) * (50.0 : Float),
+      Float::from_int(i) * (50.0 : Float),
+    )
     match world.terrain.sample(p) {
-      Some(alt) => {
+      Some(alt) =>
         if alt < @com.Altitude::from_repr(-2) {
           x = p.x
           y = p.y
           sample = alt
           break
         }
-      }
       None => ()
     }
   }
@@ -461,4 +482,19 @@ test "world update drains the terrain update set" {
   assert_true(world.terrain.updated_chunks().length() > 0)
   world.update(@com.Ticks::from_repr(1))
   assert_eq(world.terrain.updated_chunks().length(), 0)
+}
+
+///|
+test "one tick moves a hull by velocity times delta (no sweep leak)" {
+  let (world, _tuple, idx) = spawn_probe_world()
+  let boat = world.entities.index(idx)
+  boat.transform.position = @com.Vec2::new(0.0, 0.0)
+  boat.transform.direction = @com.Angle::from_repr(0)
+  boat.transform.velocity = @com.Velocity::from_mps(10.0)
+  boat.guidance.velocity_target = @com.Velocity::from_mps(10.0)
+  boat.guidance.direction_target = @com.Angle::from_repr(0)
+  world.physics(@com.Ticks::from_repr(1))
+  // Terrain resolution may nudge the hull by ~1e-5; the sweep-leak check only
+  // needs the step to be velocity*delta, not a swept distance.
+  assert_true((boat.transform.position.x - 1.0).abs() < 0.001)
 }

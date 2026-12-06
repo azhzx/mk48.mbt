@@ -40,7 +40,8 @@ pub fn hilbert_h2xy(h : UInt32) -> (Int32, Int32) {
     if shift_factor > 0 {
       let h_in = ((h >> (shift_factor << 1)) & sixty_three).to_int()
       let r = hilbert_lut_3_rev[state.to_int() | h_in]
-      state = r & 0xC0000000U
+      // fast_hilbert: state = r & 0b11000000 (the LUT value is u8).
+      state = r & 0xC0U
       let xxx = ((r >> 3) & seven).to_int()
       let yyy = (r & seven).to_int()
       x_result = x_result | (xxx.reinterpret_as_uint() << shift_factor)

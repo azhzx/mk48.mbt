@@ -17,6 +17,12 @@ fn i8_sat(v : Int32) -> Int32 {
 }
 
 ///|
+/// /// Saturates an integer into the u8 range [0, 255].
+fn u8_sat(v : Int32) -> Int32 {
+  v.clamp(min=0, max=255)
+}
+
+///|
 /// /// Saturates an integer into the u16 range [0, 65535].
 fn u16_sat(v : Int32) -> Int32 {
   v.clamp(min=0, max=65535)

@@ -134,8 +134,10 @@ test "terrain modify roundtrip" {
   )
   guard result is Some(modified)
   assert_true(modified)
-  // The center pixel was raised (reverse lookup clamps to LUT steps).
-  assert_eq(terrain.at({ x: 512, y: 512, }), 128)
+  // The center pixel was raised (reverse lookup clamps to LUT steps). Upstream
+  // saturates the terrain byte at 255, so the top pixel is 0xF0, not the old
+  // (buggy) 128 produced when the sum was clamped to i8.
+  assert_eq(terrain.at({ x: 512, y: 512, }), 240)
   // Sample trends upward toward the modified pixels.
   let alt = terrain.sample(Vec2::new(0.0, 0.0))
   guard alt is Some(a)
@@ -197,4 +199,39 @@ test "terrain updated chunkset tracks modifications" {
   assert_true(terrain.updated.contains({ x: 8, y: 8, }))
   terrain.post_update(0)
   assert_true(terrain.updated.is_empty())
+}
+
+///|
+test "terrain collisions do not move the caller's transform" {
+  // MoonBit structs are references; collides_with must sweep a copy.
+  let terrain = Terrain::new()
+  let transform = Transform::from_position(Vec2::zero())
+  transform.velocity = Velocity::from_mps(10.0)
+  let dim_transform : DimensionTransform = {
+    transform,
+    dimensions: Vec2::new(4.0, 2.0),
+  }
+  ignore(terrain.collides_with(dim_transform, altitude_zero, 1.0))
+  assert_eq(transform.position.x, 0.0)
+}
+
+///|
+test "terrain mutation on land changes the byte instead of clamping to i8" {
+  // A dredger-style deposit (+30) on an existing sand pixel (0xC0).
+  let terrain = Terrain::with_generator(fn(x, y) {
+    if x == 512 && y == 512 {
+      0xc0
+    } else {
+      0
+    }
+  })
+  let coord : Coord = { x: 512, y: 512, }
+  let before = lookup_altitude(terrain.at(coord))
+  let result = terrain.modify(TerrainMutation::simple(Vec2::zero(), 30.0))
+  guard result is Some(modified)
+  assert_true(modified)
+  let after = lookup_altitude(terrain.at(coord))
+  // Old i8 clamp collapsed every land pixel to sea level (altitude 0).
+  assert_true(after > before)
+  assert_true(after > Altitude::from_repr(50))
 }

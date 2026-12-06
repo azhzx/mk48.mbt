@@ -184,6 +184,12 @@ pub fn PlayerTuple::extension(self : PlayerTuple) -> EntityExtension {
 }
 
 ///|
+/// Sets the player's alias (used by the nickname field).
+pub fn PlayerTuple::set_alias(self : PlayerTuple, alias : String) -> Unit {
+  self.player.alias = alias
+}
+
+///|
 /// Adds score to the player.
 pub fn PlayerTuple::add_score(self : PlayerTuple, amount : Int32) -> Unit {
   self.player.score += amount
@@ -281,27 +287,24 @@ pub fn[T] clone_array(arr : Array[T]) -> Array[T] {
   out
 }
 
-
-
-
-///| Helper function to get a player's boat entity
+///|
+/// Helper function to get a player's boat entity
 pub fn get_player_boat(world : World, player_id : PlayerId) -> Entity? {
   match world.players.get(player_id) {
-    Some(tuple) => {
+    Some(tuple) =>
       match tuple.player.status {
-        Alive(entity_index~) => {
-          Some(world.entities.index(entity_index))
-        }
+        Alive(entity_index~) => Some(world.entities.index(entity_index))
         _ => None
       }
-    }
     None => None
   }
 }
 
 ///|
 /// All players in the world (used by the leaderboard and the server broadcast).
-pub fn PlayerTupleRepo::all(self : PlayerTupleRepo) -> Array[(PlayerId, PlayerTuple)] {
+pub fn PlayerTupleRepo::all(
+  self : PlayerTupleRepo,
+) -> Array[(PlayerId, PlayerTuple)] {
   let out : Array[(PlayerId, PlayerTuple)] = []
   for entry in self.players {
     let (id, tuple) = entry

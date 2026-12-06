@@ -41,10 +41,20 @@ def main() -> None:
             '  { name: "%s", u0: %s, v0: %s, u1: %s, v1: %s, aspect: %s },'
             % (name, fmt(u0), fmt(v0), fmt(u1), fmt(v1), fmt(info["aspect"]))
         )
+    animations = data.get("animations", {})
+    for name, frames in animations.items():
+        for index, info in enumerate(frames):
+            uvs = info["uvs"]
+            u0, v0 = uvs[0]
+            u1, v1 = uvs[2]
+            lines.append(
+                '  { name: "%s@%d", u0: %s, v0: %s, u1: %s, v1: %s, aspect: %s },'
+                % (name, index, fmt(u0), fmt(v0), fmt(u1), fmt(v1), fmt(info["aspect"]))
+            )
     lines.append("]")
     lines.append("")
     OUT.write_text("\n".join(lines))
-    print("sprites:", len(sprites))
+    print("sprites:", len(sprites), "animation_frames:", sum(len(v) for v in animations.values()))
 
 def fmt(x: float) -> str:
     # MoonBit Float literals: keep enough digits for atlas coordinates.

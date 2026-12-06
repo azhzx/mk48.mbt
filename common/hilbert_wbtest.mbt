@@ -34,3 +34,25 @@ test "hilbert h2xy covers 64x64 uniquely" {
     seen[x * 64 + y] = ()
   }
 }
+
+///|
+test "hilbert h2xy matches fast_hilbert for u16 keys" {
+  // Golden values from fast_hilbert 1.0.1-alpha (d86a4d5) h2xy::<u16>.
+  assert_eq(hilbert_h2xy(0U), (0, 0))
+  assert_eq(hilbert_h2xy(1U), (1, 0))
+  assert_eq(hilbert_h2xy(15U), (3, 0))
+  assert_eq(hilbert_h2xy(21U), (7, 0))
+  assert_eq(hilbert_h2xy(100U), (4, 14))
+  assert_eq(hilbert_h2xy(1000U), (6, 30))
+  assert_eq(hilbert_h2xy(4095U), (63, 0))
+}
+
+///|
+test "hilbert h2xy checksum matches fast_hilbert" {
+  let mut sum : Int32 = 0
+  for h in 0..<4096 {
+    let (x, y) = hilbert_h2xy(h.reinterpret_as_uint())
+    sum += x * 4096 + y
+  }
+  assert_eq(sum, 528611328)
+}

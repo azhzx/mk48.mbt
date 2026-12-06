@@ -97,7 +97,17 @@ pub fn noise_generator(x : Int32, y : Int32) -> Int32 {
   }
 
   // Convert height to u8 (later converted to u4 by terrain).
-  (height * 255.0).to_int() & 0xff
+  // Rust's `f32 as u8` cast saturates: negative heights become 0, values above
+  // 255 become 255 and NaN becomes 0. Masking with `& 0xff` instead would wrap
+  // negative ocean heights into land.
+  let scaled = height * 255.0
+  if scaled <= 0.0 {
+    0
+  } else if scaled >= 255.0 {
+    255
+  } else {
+    scaled.to_int()
+  }
 }
 
 ///|

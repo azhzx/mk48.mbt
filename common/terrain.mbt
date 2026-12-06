@@ -389,7 +389,8 @@ fn Terrain::next_random(self : Terrain) -> UInt32 {
 fn Terrain::regen_delay(self : Terrain) -> Int32 {
   let r : Float = Float::from_int(self.next_random().to_int() & 0x7fffffff) /
     2147483648.0
-  let delay_secs : Float = 1200.0 * 20.0 * (0.75 + r * 0.5)
+  // Upstream: gen_range(0.75..1.25) * 60 * 20 seconds = 900..1500 s.
+  let delay_secs : Float = 60.0 * 20.0 * (0.75 + r * 0.5)
   (delay_secs * 10.0).to_int()
 }
 
@@ -589,7 +590,17 @@ pub fn Terrain::collides_with(
   threshold : Altitude,
   delta_seconds : Float,
 ) -> TerrainCollision? {
-  let dim_transform = dim_transform_in
+  // MoonBit structs are references, so `let dim_transform = dim_transform_in`
+  // would write the sweep offset through to the caller's entity transform.
+  // Upstream takes DimensionTransform by value; copy the transform first.
+  let dim_transform : DimensionTransform = {
+    transform: {
+      position: dim_transform_in.transform.position,
+      direction: dim_transform_in.transform.direction,
+      velocity: dim_transform_in.transform.velocity,
+    },
+    dimensions: dim_transform_in.dimensions,
+  }
   let normal = dim_transform.transform.direction.to_vec()
   let tangent = Vec2::new(-normal.y, normal.x)
 
@@ -740,7 +751,8 @@ fn Terrain::mutate_pixel(
   if old_altitude >= mutation.condition_start &&
     old_altitude <= mutation.condition_end {
     let to_add = float_to_i8_sat(mutation.amount * factor)
-    let new = lookup_altitude(i8_sat(old + to_add))
+    // Upstream: u8::saturating_add_signed (terrain data is 0..=255), not i8.
+    let new = lookup_altitude(u8_sat(old + to_add))
     let clamped = new.clamp(mutation.clamp_start, mutation.clamp_end)
     self.set(coord, reverse_lookup_altitude(clamped))
   } else {
