@@ -5,3 +5,12 @@ target
 .mooncakes/
 .moonagent/
 .zcode/
+
+# internal working notes, audits and plans stay local
+PORT_STATUS.md
+docs/plans/
+docs/audit-*.md
+docs/screenshots/
+
+# upstream art sources, not used at runtime
+web/static/assets/
