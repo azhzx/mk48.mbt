@@ -1,23 +1,44 @@
-NOTICE — provenance of assets and algorithms
+NOTICE — provenance of assets, generated files and algorithms
 
 This project is a derivative work of mk48.io
-(https://github.com/SoftbearStudios/mk48, © Softbear Inc., AGPL-3.0-or-later).
+(https://github.com/SoftbearStudios/mk48, © Softbear, Inc., AGPL-3.0-or-later).
+The MoonBit packages are a translation of the upstream Rust sources, so the licence of the
+whole work stays AGPL-3.0-or-later (see LICENSE).
 
-Copied/derived material:
-  web/static/shaders/background.vert, background.frag, sprite.vert, sprite.frag
-      -> copied verbatim from client/src/shaders/
-  web/static/data/sprites_webgl.png, sprites_normal_webgl.png, sprites_webgl.json
-      -> client/data/ (ship/weapon/effect sprite atlas + UV table)
+Copied verbatim from the upstream repository
+--------------------------------------------
+
+  web/static/shaders/*.vert, *.frag
+      upstream client/src/shaders/ — the eight GLSL programs, shader bodies unchanged
+  web/static/data/sprites_webgl.png, sprites_normal_webgl.png
+      upstream client/data — ship/weapon/effect sprite atlas and its normal map
+  web/static/data/sprites_webgl.json
+      upstream atlas metadata (sprite rectangles and UV table)
   web/static/data/textures.png
-      -> client/data/ (sand/grass/snow/wave detail channels)
+      upstream terrain detail textures (sand, grass, snow, wave)
+  web/static/data/sprites_audio.ogg, sprites_audio.json
+      upstream audio sprite and its clip table
   web/static/data/entities.json
-      -> common/src/entities.json (entity stats)
-  web/static/js/noise.js
-      -> port of server/src/noise.rs + the `noise` crate SuperSimplex (2D),
-         including rand_xorshift/rand 0.8.5 permutation-table construction
-  web/static/js/gl.js
-      -> WebGL2 re-implementation of kodiak's background/sprite layers, with the
-         same matrices (Camera2d::View, TerrainView::world_space_to_uv_space) and
-         the same shader #defines
+      upstream common/src/entities.json — entity stats
+  web/static/data/logo.svg
+      upstream assets/branding/logo.svg (byte-identical copy)
+  web/static/data/favicon.png
+      upstream favicon
 
-The whole derivative remains licensed AGPL-3.0-or-later; see LICENSE_AGPL.
+Generated files checked in so that the module builds without the generators
+----------------------------------------------------------------------------
+
+  common/entity_data_gen.mbt   <- tools/entity_gen.mbtx, from entities.json
+  client/sprites_gen.mbt       <- tools/gen_sprites.py, from sprites_webgl.json
+  client/audio_gen.mbt         <- tools/gen_audio.py, from sprites_audio.json
+  web/static/pkg/mk48.js       <- ./build.sh (moon build --target js), the browser bundle
+                                  the static page loads
+
+Not vendored
+------------
+
+The upstream art sources (3D models, texture sources, splash and explosion sprite sheets)
+are not part of this repository. The runtime only needs web/static/data.
+
+Every asset listed above, and the algorithms translated from upstream, remain under the
+upstream AGPL-3.0-or-later; see LICENSE and LICENSE_AGPL.

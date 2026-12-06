@@ -20,7 +20,7 @@ records the conventions used while translating.
 | `server/src/world*` | `sim/world*.mbt` | update loop, inbound validation, mutations, spawn |
 | `server/src/entity.rs` | `sim/entity.mbt`, `sim/entity_extension.mbt` | health is *accumulated damage* |
 | `server/src/noise.rs` | `sim/noise.mbt`, `sim/noise_generator.mbt` | bit-exact, covered by `noise_test.mbt` |
-| `client/src/game.rs`, `sprite.rs`, `camera.rs` | `web/static/js/game.js`, `gl.js` | the playable client is a JS/WebGL2 mirror |
+| `client/src/game.rs`, `sprite.rs`, `camera.rs` | `client/*.mbt`, `web/boot.mbt` | the client is MoonBit + WebGL2; the GLSL programs are copied verbatim |
 | `client/data/shaders/*` | `web/static/shaders/*` | copied verbatim from upstream |
 
 ## Conventions that matter
@@ -39,9 +39,8 @@ records the conventions used while translating.
 ## Deliberate deviations
 
 Everything that intentionally differs from upstream is listed in
-[../PORT_STATUS.md](../PORT_STATUS.md) (sea level, AI bot count, loot cap, weapon damage
-scaling, cruise-on-release, touch controls). The MoonBit packages follow upstream closely;
-the deviations live in the browser client.
+[status.md](status.md). The MoonBit packages follow upstream closely; the deviations live in
+the browser client.
 
 ## Regenerating the entity tables
 

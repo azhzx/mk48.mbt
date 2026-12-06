@@ -14,7 +14,7 @@ mk48.mbt - AGPL-3.0 许可证移植版本
 源代码地址: https://github.com/SoftbearStudios/mk48
 
 本移植版本的修改:
-- 从 Rust + WebAssembly 转换为 JavaScript + Canvas
+- 从 Rust + WebAssembly 移植为 MoonBit（编译到 JavaScript），渲染使用 WebGL2
 - 保留原版的所有游戏逻辑和资源
 - 完全忠实于原版的物理系统、地形生成和UI设计
 - 使用原版的纹理和精灵资源

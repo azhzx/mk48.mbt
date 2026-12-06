@@ -1,20 +1,30 @@
-# Web client
+# Browser client
 
-`web/static/` is a self-contained static site; opening `index.html` from any HTTP server runs
-the game. It is deployed at <https://i2pl.com/mk48/>.
+`web/static/` is a static site: `index.html` holds the markup, styles and canvases, and
+`pkg/mk48.js` is the MoonBit client compiled to JavaScript. No hand-written JavaScript
+remains in the page.
+
+## Layout
 
 ```
-index.html          page shell, HUD markup and styles
-js/noise.js         bit-exact port of the server noise generator + terrain-mutation overlay
-js/audio.js         WebAudio sprite player (26 clips, looping, music priority)
-js/gl.js            WebGL2 renderer: terrain, shadow map, sprites, particles, trails, markers
-js/game.js          simulation, input, HUD, bots, weapons, loot, achievements
+index.html          page shell: HUD markup, styles, canvases
+pkg/mk48.js         MoonBit -> JS bundle produced by ./build.sh
 data/               entity tables, sprite atlas + normal map, terrain textures, audio sprite
 shaders/            the eight upstream GLSL programs, used verbatim
 ```
 
-The client mirrors the MoonBit packages one-to-one: the terrain sampling, guidance, physics,
-weapon and AI rules are the same algorithms, so the two stay comparable.
+The upstream art sources (`assets/`) are not vendored and are not loaded at runtime.
+
+## Where the code lives
+
+| module | contents |
+|---|---|
+| `web/boot.mbt` | bootstrap: frame loop, DOM updates, menus, HUD, input routing |
+| `client/render.mbt`, `client/sprite_renderer.mbt`, `client/sprites.mbt` | sprite, particle and trail passes |
+| `client/background_renderer.mbt`, `client/shaders.mbt` | terrain/background passes and the GLSL sources |
+| `client/shadow_map.mbt`, `client/baked_shadow.mbt` | shadow map with PCF, and the baked terrain shadow |
+| `client/camera.mbt`, `client/screen_projection.mbt` | camera and projection |
+| `client/ffi.mbt` | `extern "js"` bindings: WebGL2, DOM, audio, fetch |
 
 ## Controls
 
@@ -27,28 +37,24 @@ weapon and AI rules are the same algorithms, so the two stay comparable.
 | mouse wheel: zoom | +/- buttons |
 | release: keeps the current speed (cruise) | release: cruise; centre the stick to stop |
 
-## Debug URL flags
+## Debug flags
+
+Append the flag to the page URL; they are read by `debug_flag` in `client/ffi.mbt`.
 
 | flag | effect |
 |---|---|
-| `?play=1` | skip the menu |
-| `?ship=<typeKey>&zoom=<n>&x=&y=` | spawn a specific hull/position |
-| `?simulate=<seconds>` | run a fixed-timestep offline simulation before the first frame |
-| `?stats=1` | log fired/hits/kills/loot counters and the simulation result |
-| `?nobots=1` | empty world (useful with `?spawn=`) |
-| `?spawn=<typeKey>` | spawn a test entity next to the player |
-| `?touch=1` | force the touch UI on a desktop browser |
-| `?stick=<dx>,<dy>` | feed the joystick mapping directly (for tests) |
-| `?submerge=1`, `?damage=<n>`, `?autofire=1`, `?autothrottle=1` | behaviour probes |
-| `?debuglabels=1`, `?debuginfo=1` | entity type labels, layout metrics in the status line |
+| `?nobots` | start with an empty world |
+| `?noshadows` | disable the shadow passes |
 
-## Deployment
+The remaining flags (`?perf`, `?shmap`, `?bgprobe`, `?torp`, ...) are diagnostic readouts
+that were used while porting; they only log or expose state and do not change gameplay.
+
+## Build and deploy
 
 ```bash
-# anywhere static, e.g.
+./build.sh
 python3 -m http.server 8080 --directory web/static
 ```
 
-The site is published under `/mk48/` on i2pl.com; all asset paths are relative, so the same
-folder works at the root or under a sub-path. Copy `index.html`, `js/`, `data/` and
-`shaders/` — `assets/` only contains the upstream art sources and is not loaded at runtime.
+Any static host works: every path in the page is relative, so the folder can be served from
+the root or from a sub-path.
