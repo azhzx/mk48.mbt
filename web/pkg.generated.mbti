@@ -9,6 +9,8 @@ pub fn start() -> Unit
 // Types and methods
 type App
 
+type SeenContact
+
 type Trail
 
 // Type aliases

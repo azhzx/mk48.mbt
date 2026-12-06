@@ -1,28 +1,196 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "azhzx/mk48/client"
 
+import {
+  "azhzx/mk48/common",
+  "azhzx/mk48/sim",
+  "moonbitlang/core/debug",
+}
+
 // Values
+pub const MOUSE_MAX_CLICK_TIME_SECS : Float = 0.180
+
+pub const PARTICLE_LIFESPAN : Float = 1.25
+
+pub const SHELL_TRAIL_LIFESPAN : Float = 1.0
+
+pub fn active_sensor_available(Bool, Bool, Bool, Bool) -> Bool
+
+pub fn active_sensor_label(Bool) -> String
+
+pub fn aim_world_scale(Float, Float) -> Float
+
+pub fn aircraft_ambient_should_play(Float) -> Bool
+
+pub fn aircraft_ambient_volume(Float) -> Double
+
+pub fn animation_frame_count(String) -> Int32
+
+pub fn animation_frame_index(SpriteAnimation, Float) -> Int32?
+
+pub fn animation_frame_sprite(String, Int32) -> Sprite?
+
+pub fn animation_sortable(SpriteAnimation, Float, Int32) -> SortableSprite?
+
+pub fn audio_context_running() -> Bool
+
 pub fn audio_init(String) -> Unit
+
+pub fn audio_loop(Double, Double, Double) -> Unit
+
+pub fn audio_loop_playing() -> Bool
+
+pub fn audio_music_play(String, Double, Double, Double) -> Unit
+
+pub fn audio_music_stop(String) -> Unit
+
+pub fn audio_music_stop_all() -> Unit
+
+pub fn audio_pan(Float, Float) -> Float
 
 pub fn audio_play(Double, Double, Double) -> Unit
 
+pub fn audio_play_delayed(Double, Double, Double, Double) -> Unit
+
+pub fn audio_play_delayed_panned(Double, Double, Double, Double, Double) -> Unit
+
+pub fn audio_play_panned(Double, Double, Double, Double) -> Unit
+
 pub fn audio_ready() -> Bool
+
+pub fn audio_stop_loop() -> Unit
+
+pub fn audio_volume_at(Float) -> Float
+
+pub fn background_debug_frag_source() -> String
+
+pub fn background_frag_source(Bool, Bool, Bool, Bool, Bool) -> String
+
+pub fn background_shadow_probe_frag_source() -> String
+
+pub fn background_vert_source() -> String
+
+pub fn bake_shadow(Int32, Float, Float, Float, Float, Int32, (Float, Float) -> Float) -> Bytes
+
+pub fn base64_decode(String) -> Bytes
+
+pub fn base64_encode(Bytes) -> String
+
+pub fn can_spawn_at_current_level(@common.EntityType, Int32, Bool) -> Bool
+
+pub fn can_spawn_at_level(@common.EntityType, Int32, Bool) -> Bool
+
+pub fn can_upgrade_at_level(@common.EntityType, @common.EntityType, Int32, Int32, Bool) -> Bool
 
 pub fn canvas_by_id(String) -> Canvas
 
-pub fn canvas_context(Canvas) -> WebGL2
+pub fn canvas_context(Canvas, Bool) -> WebGL2
 
 pub fn canvas_height(Canvas) -> Int32
+
+pub fn canvas_rect_height(Canvas) -> Double
+
+pub fn canvas_rect_width(Canvas) -> Double
+
+pub fn canvas_rect_x(Canvas) -> Double
+
+pub fn canvas_rect_y(Canvas) -> Double
 
 pub fn canvas_resize(Canvas, Int32, Int32) -> Unit
 
 pub fn canvas_width(Canvas) -> Int32
 
+pub fn circle_hud_arrow_center(@common.Vec2, @common.Vec2, Float, Bool) -> @common.Vec2
+
+pub fn circle_hud_arrow_geometry(@common.Vec2, @common.Angle, Float, Float, Float, Float, Bool) -> (@common.Vec2, @common.Vec2, Float)
+
+pub fn circle_hud_arrow_line_end(@common.Vec2, @common.Vec2, Float, Float, Bool) -> @common.Vec2
+
+pub fn circle_hud_arrow_scale(Float, Float, Float, Float) -> Float
+
+pub fn circle_hud_bearing_angle(Float, Bool) -> Float
+
+pub fn circle_hud_bearing_arrow_scale(Float, Float, Float, Float) -> Float
+
+pub fn circle_hud_bearing_line_length(Float, Float, Float, Bool) -> Float
+
+pub fn circle_hud_bearing_segment(@common.Vec2, @common.Angle, Float, Float, Float, Bool) -> (@common.Vec2, @common.Vec2)
+
+pub fn circle_hud_bearing_uses_reverse_color(Float, Bool, Bool) -> Bool
+
+pub fn circle_hud_can_reverse(Bool, Float, Bool) -> Bool
+
+pub fn circle_hud_has_reverse(Int32) -> Bool
+
+pub fn circle_hud_radius(Float, Float, Float, Float, Bool) -> Float
+
+pub fn circle_hud_reverse_offsets() -> (Float, Float)
+
+pub fn circle_hud_should_draw_rings(Bool) -> Bool
+
+pub fn circle_hud_thickness(Float) -> Float
+
+pub fn clamp_spawn_level(Int32, Int32) -> Int32
+
+pub fn clamp_upgrade_level(Int32, Int32, Int32) -> Int32
+
 pub let clips : Array[Clip]
+
+pub fn collectible_wave_sway(@common.Vec2, Float, Float) -> (@common.Vec2, @common.Angle)
+
+pub fn combine_mouse_joystick_guidance(@common.Angle, @common.Velocity, @common.Velocity, Float, @common.Velocity, KeyboardJoystick?, @common.Angle?, Bool) -> @common.Guidance
+
+pub fn compare_sprites(SortableSprite, SortableSprite) -> Int32
+
+pub fn contact_alarm(@common.EntityKind, @common.EntitySubKind, Bool, Bool, Float) -> (String, Double)?
+
+pub fn contact_animation_name(@common.EntityKind, @common.EntitySubKind) -> String?
+
+pub fn contact_animation_scale(Float) -> Float
+
+pub fn contact_sprites(@sim.Contact, Bool) -> Array[SortableSprite]
+
+pub fn css_render_zoom(Float, Float, Float) -> Float
+
+pub fn death_reason_text(@sim.DeathReason) -> String
+
+pub fn death_weapon_name(@common.EntitySubKind) -> String
+
+pub fn debug_flag(String) -> Bool
+
+pub fn debug_mark(String, String) -> Unit
+
+pub fn decode_game_wheel_events(FixedArray[Double]) -> FixedArray[Double]
+
+pub fn decode_touch_event_queue(FixedArray[Double]) -> Array[TouchEventSnapshot]
+
+pub fn decode_touch_snapshot(FixedArray[Double]) -> Array[TouchPoint]
+
+pub fn default_antialias(Bool) -> Bool
+
+pub fn document_focused() -> Bool
+
+pub fn dodge_contribution(@common.EntityKind, @common.EntitySubKind, Bool, Bool, Float, Bool) -> Float
+
+pub fn dodge_should_play(Float) -> Bool
+
+pub fn earlier_key_time(Float?, Float?) -> Float?
+
+pub fn emission_amount(Float, Float, Float) -> Int32
+
+pub fn emission_delta_for_frame(Double) -> Float
+
+pub fn entity_kind_hint(@common.EntityKind, @common.EntitySubKind) -> String
+
+pub fn find_best_armament(@sim.Contact, @common.Vec2, @common.EntityType?, FireLimiter, Bool) -> Int32?
 
 pub fn find_clip(String) -> Clip?
 
 pub fn find_sprite(String) -> Sprite?
+
+pub fn fmt_status_position(@common.Vec2) -> String
+
+pub fn gl_active_texture(WebGL2, Int32) -> Unit
 
 pub fn gl_attach(WebGL2, GlHandle, GlHandle) -> Unit
 
@@ -30,7 +198,11 @@ pub fn gl_attrib(WebGL2, GlHandle, String) -> Int32
 
 pub fn gl_attrib_pointer(WebGL2, Int32, Int32, Int32, Int32) -> Unit
 
+pub fn gl_bind_attrib(WebGL2, GlHandle, Int32, String) -> Unit
+
 pub fn gl_bind_buffer(WebGL2, GlHandle) -> Unit
+
+pub fn gl_bind_framebuffer(WebGL2, GlHandle) -> Unit
 
 pub fn gl_bind_texture(WebGL2, GlHandle) -> Unit
 
@@ -40,7 +212,15 @@ pub fn gl_buffer(WebGL2) -> GlHandle
 
 pub fn gl_buffer_data_csv(WebGL2, String) -> Unit
 
+pub fn gl_check_framebuffer(WebGL2) -> Bool
+
 pub fn gl_clear(WebGL2, Double, Double, Double) -> Unit
+
+pub fn gl_clear_depth(WebGL2) -> Unit
+
+pub fn gl_clear_errors(WebGL2) -> Unit
+
+pub fn gl_color_texture(WebGL2, Int32) -> GlHandle
 
 pub fn gl_compile_shader(WebGL2, GlHandle) -> Unit
 
@@ -48,13 +228,47 @@ pub fn gl_create_program(WebGL2) -> GlHandle
 
 pub fn gl_create_shader(WebGL2, Int32) -> GlHandle
 
+pub fn gl_depth_mask(WebGL2, Bool) -> Unit
+
+pub fn gl_depth_test(WebGL2, Bool) -> Unit
+
+pub fn gl_depth_texture(WebGL2, Int32) -> GlHandle
+
 pub fn gl_draw_arrays(WebGL2, Int32, Int32) -> Unit
 
+pub fn gl_draw_color(WebGL2) -> Unit
+
+pub fn gl_draw_points(WebGL2, Int32, Int32) -> Unit
+
+pub fn gl_error(WebGL2) -> Int32
+
+pub fn gl_framebuffer(WebGL2) -> GlHandle
+
+pub fn gl_framebuffer_color(WebGL2, GlHandle, GlHandle) -> Unit
+
+pub fn gl_framebuffer_depth(WebGL2, GlHandle, GlHandle) -> Unit
+
+pub fn gl_framebuffer_detach_color(WebGL2, GlHandle) -> Unit
+
 pub fn gl_link(WebGL2, GlHandle) -> Unit
+
+pub fn gl_null_handle() -> GlHandle
+
+pub fn gl_premultiplied_blend(WebGL2) -> Unit
 
 pub fn gl_program_log(WebGL2, GlHandle) -> String
 
 pub fn gl_program_ok(WebGL2, GlHandle) -> Bool
+
+pub fn gl_read_color(WebGL2) -> Unit
+
+pub fn gl_read_pixel(WebGL2, Int32, Int32) -> String
+
+pub fn gl_read_pixels_avg(WebGL2, Int32, Int32) -> String
+
+pub fn gl_read_pixels_bytes(WebGL2, Int32, Int32) -> Bytes
+
+pub fn gl_reset_attributes(WebGL2) -> Unit
 
 pub fn gl_shader_log(WebGL2, GlHandle) -> String
 
@@ -64,11 +278,17 @@ pub fn gl_shader_source(WebGL2, GlHandle, String) -> Unit
 
 pub fn gl_terrain_from_csv(WebGL2, Int32, String) -> Unit
 
+pub fn gl_tex_image_rgba(WebGL2, Int32, Int32, Bytes) -> String
+
 pub fn gl_texture(WebGL2) -> GlHandle
 
 pub fn gl_texture_from_bytes(WebGL2, Int32, Int32, Bytes) -> Unit
 
 pub fn gl_texture_from_image(WebGL2, ImageEl) -> Unit
+
+pub fn gl_texture_linear_clamp(WebGL2) -> Unit
+
+pub fn gl_texture_repeat(WebGL2) -> Unit
 
 pub fn gl_uniform(WebGL2, GlHandle, String) -> GlHandle
 
@@ -78,7 +298,13 @@ pub fn gl_uniform1i(WebGL2, GlHandle, Int32) -> Unit
 
 pub fn gl_uniform2f(WebGL2, GlHandle, Double, Double) -> Unit
 
+pub fn gl_uniform3f(WebGL2, GlHandle, Double, Double, Double) -> Unit
+
 pub fn gl_uniform4f(WebGL2, GlHandle, Double, Double, Double, Double) -> Unit
+
+pub fn gl_uniform_mat3(WebGL2, GlHandle, String) -> Unit
+
+pub fn gl_uniform_mat4(WebGL2, GlHandle, String) -> Unit
 
 pub fn gl_use(WebGL2, GlHandle) -> Unit
 
@@ -88,9 +314,19 @@ pub fn gl_viewport(WebGL2, Int32, Int32) -> Unit
 
 pub fn handle_is_null(GlHandle) -> Bool
 
+pub fn has_reverse_speed(Int32) -> Bool
+
+pub fn hint_should_restart(String?, String?) -> Bool
+
+pub fn hint_visible(Bool, Float, Float) -> Bool
+
+pub fn hud_bearing_visible(Bool, Bool) -> Bool
+
 pub fn image_by_id(String) -> ImageEl
 
 pub fn image_ready(ImageEl) -> Bool
+
+pub fn inbound_toward_player(@common.Angle, @common.Vec2, @common.Vec2) -> Bool
 
 pub fn install_chat() -> Unit
 
@@ -100,51 +336,301 @@ pub fn install_input() -> Unit
 
 pub fn install_touch() -> Unit
 
+pub fn is_mobile_user_agent(String) -> Bool
+
 pub fn key_down(String) -> Bool
 
-pub fn mouse_down() -> Bool
+pub fn key_down_at(String) -> Double
 
-pub fn mouse_x() -> Int32
+pub fn key_down_since(Double) -> Float?
 
-pub fn mouse_y() -> Int32
+pub fn key_hold_gain(Float) -> Float
+
+pub fn key_pressed(String) -> Bool
+
+pub fn keyboard_joystick(Float, Bool, Bool, Bool, Bool, Float?, Float?, Float?, Float?, Bool) -> KeyboardJoystick?
+
+pub fn keyboard_joystick_guidance(@common.Angle, @common.Velocity, @common.Velocity, Float, KeyboardJoystick) -> @common.Guidance
+
+pub fn left_click_is_accepted(Bool, Bool, Bool) -> Bool
+
+pub fn local_audio_clip(LocalAudioCue) -> String
+
+pub fn lost_contact_audio(@common.EntityKind, Float) -> (String, Double)?
+
+pub fn mouse_aim_source_valid(Bool, Bool, Bool) -> Bool
+
+pub fn mouse_aim_world(Bool, Double, Double, Float, Float, Float, Float, Float, Float, Float, Float) -> @common.Vec2?
+
+pub fn mouse_can_reverse(Bool, @common.Velocity) -> Bool
+
+pub fn mouse_holding_control() -> Bool
+
+pub fn mouse_inside_game(Canvas) -> Bool
+
+pub fn mouse_right_down() -> Bool
+
+pub fn mouse_steering_direction(@common.Angle, @common.Angle, Bool, Bool) -> @common.Angle
+
+pub fn mouse_steering_velocity(@common.Velocity, Bool) -> @common.Velocity
+
+pub fn mouse_x() -> Double
+
+pub fn mouse_y() -> Double
+
+pub fn music_can_play(String?, Double, Double, String) -> Bool
+
+pub fn music_priority(String) -> Int32?
+
+pub fn next_ship_unlock_attempt(Int32, Int32) -> Int32
+
+pub fn next_weapon(Array[@common.EntityType], @common.EntityType?) -> @common.EntityType?
+
+pub fn normalized_wheel_zoom_delta(Double) -> Float
 
 pub fn now_ms() -> Double
 
+pub fn ocean_loop_should_start(Bool, Bool, Bool) -> Bool
+
+pub fn ocean_should_play(Bool, Bool) -> Bool
+
+pub fn one_decimal(Float) -> String
+
+pub fn pad_left_nbsp(String, Int32) -> String
+
+pub fn pad_right_nbsp(String, Int32) -> String
+
+pub let particle_frag : String
+
+pub let particle_vert : String
+
+pub fn player_label(Bool, String) -> String
+
+pub fn primary_touch_active() -> Bool
+
+pub fn primary_touch_down_at() -> Double
+
+pub fn primary_touch_is_held(Bool, Double, Double) -> Bool
+
+pub fn push_hud_circle(StringBuilder, @common.Vec2, Float, Float, Float, Int32) -> Int32
+
+pub fn push_hud_triangle(StringBuilder, @common.Vec2, Float, Float, Float) -> Int32
+
 pub fn push_quad(StringBuilder, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit
+
+pub fn push_sprite(StringBuilder, @common.Vec2, @common.Vec2, Float, (Float, Float, Float, Float), Float, Float, Float) -> Unit
+
+pub fn push_trail_ribbon(StringBuilder, @common.Vec2, @common.Vec2, Float, Float, Float) -> Unit
 
 pub fn raf((Double) -> Unit) -> Unit
 
+pub fn restart_css_animation(String) -> Unit
+
+pub fn reverse_hud_range(Float, Float, Float) -> (Float, Float)
+
+pub fn run_grid_probe(WebGL2) -> String
+
+pub fn run_shadow_probe(WebGL2) -> String
+
+pub fn selected_antialias(String, Bool) -> Bool
+
 pub fn set_html(String, String) -> Unit
+
+pub fn set_mouse_position(Double, Double) -> Unit
 
 pub fn set_state(String) -> Unit
 
 pub fn set_text(String, String) -> Unit
 
+pub fn set_touch_holding_control(Bool) -> Unit
+
+pub fn set_touch_right_down(Bool) -> Unit
+
 pub fn set_value(String, String) -> Unit
+
+pub fn shadow_light_matrix(Float, Float, Float) -> String
+
+pub fn shell_trail_endpoints(@common.Vec2, @common.Vec2) -> (@common.Vec2, @common.Vec2)
+
+pub fn shift_spawn_level(Int32, Int32, Int32) -> Int32
+
+pub fn ship_attempt_after_click(Int32, Int32, Bool) -> Int32
+
+pub fn ship_card_action_markup(String, String, (Float, Float, Float, Float)?, String) -> String
+
+pub fn ship_card_markup(String, String, (Float, Float, Float, Float)?) -> String
+
+pub fn ship_card_strict_area_markup(String, String, (Float, Float, Float, Float)?, String) -> String
+
+pub fn ship_card_with_lock_markup(String, String, (Float, Float, Float, Float)?, String?) -> String
+
+pub fn ship_lock_label(String, Int32, Int32) -> String
+
+pub fn ship_preview_position(@common.Vec2?, @common.Vec2?, @common.Vec2?) -> @common.Vec2?
+
+pub fn ship_rank_required(@common.EntityType) -> Int32
+
+pub fn ship_unlock_attempts_required(@common.EntityType, Int32) -> Int32
+
+pub fn ship_unlock_complete(Int32, Int32) -> Bool
+
+pub fn ships_dialog_html() -> String
+
+pub fn should_prevent_context_menu(Bool) -> Bool
+
+pub fn should_show_upgrade_meter(Int32, Int32, Int32) -> Bool
 
 pub fn show(String, Bool) -> Unit
 
+pub fn single_player_render_order() -> Array[SinglePlayerRenderPass]
+
+pub fn sonar_cue(@common.EntitySubKind, Float, Bool) -> (String, Double)?
+
+pub fn spawn_menu_level(Int32) -> Int32
+
+pub fn splash_should_show(Bool, Bool) -> Bool
+
+pub let sprite3_frag : String
+
+pub let sprite3_vert : String
+
+pub fn sprite_alpha(Bool, @common.Altitude) -> Float
+
+pub fn sprite_vertices(Array[SortableSprite]) -> (String, Int32)
+
 pub let sprites : Array[Sprite]
+
+pub fn standard_mouse_button(Int32) -> Int32?
+
+pub fn status_information(String, @common.Velocity, @common.Angle, @common.Vec2) -> String
+
+pub fn status_information_with_fps(String, Float?) -> String
 
 pub fn storage_get(String) -> String
 
 pub fn storage_set(String, String) -> Unit
 
+pub fn stored_alias(String) -> String
+
+pub fn stored_animations_preference(String) -> Bool
+
+pub fn stored_bool_preference(String, Bool) -> Bool
+
+pub fn stored_circle_hud_preference(String) -> Bool
+
+pub fn stored_fps_preference(String) -> Bool
+
+pub fn stored_music_preference(String) -> Bool
+
+pub fn stored_shadows_preference(String) -> Bool
+
+pub fn stored_waves_preference(String) -> Bool
+
+pub fn surface_control_available(@common.EntitySubKind) -> Bool
+
+pub fn surface_control_label(Bool) -> String
+
 pub fn take_click() -> String
 
 pub fn take_enter() -> Bool
 
-pub fn take_wheel() -> Double
+pub fn take_left_click() -> Bool
+
+pub fn take_touch_click() -> Bool
+
+pub fn take_touch_events() -> FixedArray[Double]
+
+pub fn take_wheel_events() -> FixedArray[Double]
+
+pub fn target_is_reversing(Float, Bool) -> Bool
+
+pub fn toggle_class(String, String, Bool) -> Unit
+
+pub fn touch_aim_position(TouchGestureFrame) -> @common.Vec2?
+
+pub fn touch_event_targets_canvas(Bool) -> Bool
+
+pub fn touch_position_valid() -> Bool
+
+pub fn touch_right_button_down(TouchGestureFrame) -> Bool
+
+pub fn trail_alpha(Float) -> Float
+
+pub fn trail_wind_offset(@common.Vec2, Float) -> @common.Vec2
+
+pub fn update_effects_for_frame(Array[@sim.Contact], ParticleSystem, ParticleSystem, ShellTrailStore, Float, Float) -> Unit
+
+pub fn upgrade_menu_min_level(Int32) -> Int32
+
+pub fn upgrade_progress(Int32, Int32, Int32) -> Float
+
+pub fn upgrade_progress_label(Float, Int32) -> String
+
+pub fn user_agent() -> String
 
 pub fn value_of(String) -> String
+
+pub fn view_csv(Float, Float, Float, Int32, Int32) -> String
+
+pub fn viewport_backing_height() -> Int32
+
+pub fn viewport_backing_width() -> Int32
+
+pub fn weapon_audio(@common.EntitySubKind, Bool, Float, Float) -> (String, Double)?
+
+pub fn weapon_digit(Array[@common.EntityType], Int32) -> @common.EntityType?
+
+pub fn weapon_group_markup(String, String, Int32, Int32, Bool, (Float, Float, Float, Float)?, Int32) -> String
+
+pub fn weapon_groups(@common.EntityData) -> Array[@common.EntityType]
 
 pub fn window_height() -> Int32
 
 pub fn window_width() -> Int32
 
+pub fn world_to_css_screen(Float, Float, Float, Float, Float, Float, Float, Float, Float) -> (Float, Float)
+
 // Errors
 
 // Types and methods
+pub struct BackgroundRenderer {
+  gl : WebGL2
+  program : GlHandle
+  buffer : GlHandle
+  attr_pos : Int32
+  attr_uv : Int32
+  u_camera : GlHandle
+  u_texture : GlHandle
+  u_height : GlHandle
+  u_detail : GlHandle
+  u_derivative : GlHandle
+  u_time : GlHandle
+  u_sun : GlHandle
+  u_water_sun : GlHandle
+  u_wind : GlHandle
+  u_shadow_matrix : GlHandle
+  u_shadow : GlHandle
+  u_shadow_tex : GlHandle
+  shadows : Bool
+  shadow_tex : GlHandle
+  baked_shadows : Bool
+  shadow_map : Bool
+  u_shadow_map : GlHandle
+  u_shadow_texel : GlHandle
+  height_tex : GlHandle
+  detail_tex : GlHandle
+  mut height_half_extent : Float
+  mut detail_ready : Bool
+  mut ok : Bool
+}
+pub fn BackgroundRenderer::draw(Self, Int32, Int32, Float, Float, Float, Float, GlHandle, String, Bool) -> Unit
+pub fn BackgroundRenderer::height_texture(Self) -> GlHandle
+pub fn BackgroundRenderer::new(WebGL2, Bool, Bool, Bool, Bool, Bool) -> Self
+pub fn BackgroundRenderer::ready(Self) -> Bool
+pub fn BackgroundRenderer::upload_detail(Self, ImageEl) -> Unit
+pub fn BackgroundRenderer::upload_height(Self, Int32, Float, Bytes) -> Unit
+pub fn BackgroundRenderer::upload_shadow(Self, Int32, Bytes) -> Unit
+
 type Canvas
 
 pub(all) struct Clip {
@@ -154,9 +640,104 @@ pub(all) struct Clip {
   music : Bool
 }
 
+pub struct FireLimiter {
+  counters : Array[Int32]
+  mut accumulator : Float
+}
+pub fn FireLimiter::fired(Self, Int32) -> Unit
+pub fn FireLimiter::new() -> Self
+pub fn FireLimiter::ready(Self, Int32) -> Bool
+pub fn FireLimiter::update(Self, Float) -> Unit
+
+pub struct GameCamera {
+  mut interpolated_zoom : Float
+  mut saved_camera : (@common.Vec2, Float)?
+  mut zoom_input : Float
+}
+pub fn GameCamera::camera(Self, @sim.Contact?, Float) -> (@common.Vec2, Float)
+pub fn GameCamera::new() -> Self
+pub fn GameCamera::update(Self, @sim.Contact?, Float, Bool) -> Unit
+pub fn GameCamera::zoom(Self, Float) -> Unit
+pub fn GameCamera::zoom_wheel_events(Self, FixedArray[Double]) -> Unit
+
 type GlHandle
 
 type ImageEl
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KeyboardJoystick {
+  turn : Float
+  throttle : Float
+  stop : Bool
+}
+pub fn KeyboardJoystick::new(Float, Float, Bool) -> Self
+
+pub(all) enum LocalAudioCue {
+  Fire
+  Damage
+  Collect
+}
+
+pub struct MouseButtonFrame {
+  mut down_since : Float?
+  mut pending_click : Bool
+}
+pub fn MouseButtonFrame::is_down(Self) -> Bool
+pub fn MouseButtonFrame::is_down_not_click(Self, Float) -> Bool
+pub fn MouseButtonFrame::new() -> Self
+pub fn MouseButtonFrame::press(Self, Float) -> Unit
+pub fn MouseButtonFrame::release(Self, Float) -> Unit
+pub fn MouseButtonFrame::reset(Self) -> Unit
+pub fn MouseButtonFrame::take_click(Self) -> Bool
+
+pub struct MuzzleTracker {
+  reloads : Map[Int32, Array[Int32]]
+}
+pub fn MuzzleTracker::new() -> Self
+pub fn MuzzleTracker::update(Self, Array[@sim.Contact], ParticleSystem, ParticleSystem, Float) -> Int32
+
+pub struct Particle {
+  position : @common.Vec2
+  velocity : @common.Vec2
+  color : Float
+  radius : Float
+  smoothness : Float
+  created : Float
+  altitude : Float
+}
+pub fn Particle::expired(Self, Float) -> Bool
+pub fn Particle::new(@common.Vec2, @common.Vec2, Float, Float, Float, Float, Float) -> Self
+pub fn Particle::position_at(Self, Float, @common.Vec2) -> @common.Vec2
+
+pub struct ParticleSystem {
+  mut particles : Array[Particle]
+  mut sea_state : UInt64
+  mut air_state : UInt64
+}
+pub fn ParticleSystem::add(Self, Particle) -> Unit
+pub fn ParticleSystem::count(Self) -> Int32
+pub fn ParticleSystem::count_at(Self, @common.Altitude?) -> Int32
+pub fn ParticleSystem::csv(Self, @common.Altitude?) -> String
+pub fn ParticleSystem::emit_exhausts(Self, @common.EntityData, @common.Transform, @common.Altitude, Float, Float) -> Unit
+pub fn ParticleSystem::emit_wakes(Self, @common.EntityData, @common.Transform, @common.Altitude, Float, Float) -> Unit
+pub fn ParticleSystem::new() -> Self
+pub fn ParticleSystem::snapshot(Self) -> Array[Particle]
+pub fn ParticleSystem::update(Self, Float) -> Unit
+
+type PrimaryTouchInput
+pub fn PrimaryTouchInput::begin(Self, Int32, Double) -> Unit
+pub fn PrimaryTouchInput::end(Self, Int32, Double) -> Bool
+pub fn PrimaryTouchInput::is_held(Self, Double) -> Bool
+pub fn PrimaryTouchInput::new() -> Self
+pub fn PrimaryTouchInput::reset(Self) -> Unit
+pub fn PrimaryTouchInput::take_click(Self) -> Bool
+
+type PrimaryTouchState
+pub fn PrimaryTouchState::begin(Self, Int32) -> Unit
+pub fn PrimaryTouchState::end(Self, Int32) -> Bool
+pub fn PrimaryTouchState::is_active(Self) -> Bool
+pub fn PrimaryTouchState::new() -> Self
+pub fn PrimaryTouchState::reset(Self) -> Unit
 
 pub struct Renderer {
   canvas : Canvas
@@ -176,9 +757,70 @@ pub fn Renderer::bind_atlas(Self, GlHandle) -> Unit
 pub fn Renderer::draw(Self, Int32, Int32, Float, Float, Float, String, Int32) -> Unit
 pub fn Renderer::draw_terrain(Self, Int32, Int32, Float, Float, Float, Float, GlHandle) -> Unit
 pub fn Renderer::gl_handle(Self) -> WebGL2
-pub fn Renderer::new(Canvas) -> Self
+pub fn Renderer::new(Canvas, Bool) -> Self
 pub fn Renderer::upload_atlas(Self, ImageEl) -> GlHandle
 pub fn Renderer::upload_terrain(Self, String, Int32) -> GlHandle
+
+pub struct ShadowMap {
+  gl : WebGL2
+  size : Int32
+  fbo : GlHandle
+  color_tex : GlHandle
+  depth_tex : GlHandle
+  terrain_program : GlHandle
+  terrain_buffer : GlHandle
+  boat_program : GlHandle
+  boat_buffer : GlHandle
+  ok : Bool
+}
+pub fn ShadowMap::color_texture(Self) -> GlHandle
+pub fn ShadowMap::new(WebGL2, Int32) -> Self
+pub fn ShadowMap::read_avg(Self) -> String
+pub fn ShadowMap::read_pixel(Self, Int32, Int32) -> String
+pub fn ShadowMap::ready(Self) -> Bool
+pub fn ShadowMap::render(Self, Float, Float, Float, GlHandle, Float, String) -> Unit
+
+pub struct ShellTrailEntry {
+  id : @sim.EntityId
+  trail : Trail
+}
+
+pub struct ShellTrailStore {
+  mut entries : Array[ShellTrailEntry]
+  mut unowned : Array[Trail]
+  mut render_time : Float
+}
+pub fn ShellTrailStore::begin_render(Self, Float) -> Unit
+pub fn ShellTrailStore::count(Self) -> Int32
+pub fn ShellTrailStore::expire(Self, Float) -> Unit
+pub fn ShellTrailStore::finish_render(Self, Float) -> Unit
+pub fn ShellTrailStore::get(Self, @sim.EntityId) -> Trail?
+pub fn ShellTrailStore::new() -> Self
+pub fn ShellTrailStore::trails(Self) -> Array[Trail]
+pub fn ShellTrailStore::unowned_count(Self) -> Int32
+pub fn ShellTrailStore::update(Self, @sim.EntityId, @common.Vec2, @common.Vec2, Float, Float, Float) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub enum SinglePlayerRenderPass {
+  SeaParticles
+  Sprites
+  AirborneParticles
+  ShellTrails
+}
+
+pub(all) struct SortableSprite {
+  alpha : Float
+  altitude : Float
+  dimensions : @common.Vec2
+  entity_id : Int32
+  height : Float
+  shadow_height : Float
+  sprite : String
+  transform : @common.Transform
+}
+pub fn SortableSprite::child(Int32, @common.EntityType, @common.EntityType, @common.Transform, Float, Float) -> Self
+pub fn SortableSprite::entity(Int32, @common.EntityType, @common.Transform, Float, Float) -> Self
+pub fn SortableSprite::wave_swayed(Self, @common.Vec2, @common.Angle) -> Self
 
 pub(all) struct Sprite {
   name : String
@@ -189,6 +831,96 @@ pub(all) struct Sprite {
   aspect : Float
 }
 pub fn Sprite::uv_rect(Self) -> (Float, Float, Float, Float)
+
+#derive(@debug.Debug)
+pub(all) struct SpriteAnimation {
+  name : String
+  position : @common.Vec2
+  altitude : Float
+  scale : Float
+  start_time : Float
+}
+
+pub struct SpriteRenderer {
+  gl : WebGL2
+  program : GlHandle
+  buffer : GlHandle
+  color : GlHandle
+  normal : GlHandle
+  u_view : GlHandle
+  u_sun : GlHandle
+  p_program : GlHandle
+  p_buffer : GlHandle
+  p_view : GlHandle
+  p_wind : GlHandle
+}
+pub fn SpriteRenderer::draw(Self, String, Int32, String) -> Unit
+pub fn SpriteRenderer::draw_particles(Self, String, Int32, String, @common.Vec2, Float, Double, Double) -> Unit
+pub fn SpriteRenderer::new(WebGL2) -> Self
+pub fn SpriteRenderer::upload_maps(Self, ImageEl, ImageEl) -> Unit
+
+pub struct TouchControlHoldState {
+  mut primary_down_at_ms : Double?
+  mut right_overrode_primary : Bool
+  mut primary_left_override_pending : Bool
+}
+pub fn TouchControlHoldState::mark_primary_override(Self) -> Unit
+pub fn TouchControlHoldState::new() -> Self
+pub fn TouchControlHoldState::primary_left_was_overridden(Self) -> Bool
+pub fn TouchControlHoldState::take_primary_left_override(Self) -> Bool
+pub fn TouchControlHoldState::update(Self, Bool, Bool, Double, Double) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub struct TouchEventSnapshot {
+  points : Array[TouchPoint]
+  primary_left_overridden : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TouchGestureFrame {
+  left : TouchPoint?
+  right : TouchPoint?
+  right_control_active : Bool
+  pinch_zoom : Float?
+}
+
+type TouchGestureState
+pub fn TouchGestureState::new() -> Self
+pub fn TouchGestureState::update(Self, Array[TouchPoint]) -> TouchGestureFrame
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TouchPoint {
+  identifier : Int32
+  x : Float
+  y : Float
+}
+
+pub struct Trail {
+  created : Float
+  start : @common.Vec2
+  mut end : @common.Vec2
+  mut updated : Float
+  width : Float
+  lifespan : Float
+}
+pub fn Trail::alpha_endpoints(Self, Float) -> (Float, Float)
+pub fn Trail::expired(Self, Float) -> Bool
+pub fn Trail::line_endpoints(Self, Float, @common.Vec2) -> (@common.Vec2, @common.Vec2)
+pub fn Trail::new(@common.Vec2, Float, Float, Float) -> Self
+pub fn Trail::update(Self, @common.Vec2, Float) -> Unit
+pub fn Trail::width(Self) -> Float
+
+pub struct TrailRenderer {
+  gl : WebGL2
+  program : GlHandle
+  buffer : GlHandle
+  view : GlHandle
+  camera : GlHandle
+  tint : GlHandle
+}
+pub fn TrailRenderer::draw(Self, Int32, Int32, Float, Float, Float, String, Int32) -> Unit
+pub fn TrailRenderer::draw_tinted(Self, Int32, Int32, Float, Float, Float, String, Int32, Double, Double, Double, Double) -> Unit
+pub fn TrailRenderer::new(WebGL2) -> Self
 
 type WebGL2
 

@@ -8,27 +8,144 @@
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
     #game { display: block; width: 100vw; height: 100vh; }
     .hud { position: fixed; color: #fff; font: 13px/1.35 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
-    #status { left: 50%; bottom: 10px; transform: translateX(-50%); }
-    #weapons { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 6px; }
-    #upgrade { left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 6px; }
+    #bottom-hud .hud { position: static; }
+    #bottom-hud button { pointer-events: auto; }
+    #bottom-hud { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+                  display: flex; flex-direction: column; align-items: center; gap: 6px;
+                  width: min(96vw, 1100px); pointer-events: none; }
+    #status { font-family: ui-monospace, monospace;
+              white-space: pre-line; text-align: center; max-width: 80vw; background: rgba(0,0,0,0.38);
+              padding: 4px 10px; border-radius: 4px; }
+    .arm-control { align-self: stretch; min-width: 86px; background: rgba(4,18,31,0.82); border: 1px solid #9fb8c8;
+                   border-radius: 5px; color: #fff; font: 11px system-ui; padding: 4px 6px; cursor: pointer; }
+    .arm-control:hover { border-color: #fff; filter: brightness(1.15); }
+    #hint { left: 50%; top: 65%; transform: translate(-50%, -50%); width: min(70vw, 700px);
+            background: rgba(0,0,0,0.25); color: #fff; height: min-content; padding: 0.5em;
+            text-align: center; pointer-events: none; user-select: none; opacity: 0;
+            animation: mk48-hint-fade 5s ease-in-out both; }
+    @keyframes mk48-hint-fade { 10%, 80% { opacity: 0.9; } 0%, 100% { opacity: 0; } }
+    #death { left: 50%; top: 5%; transform: translateX(-50%); font-size: 24px; font-weight: 700;
+             pointer-events: none; text-align: center; animation: mk48-fadein 1s; }
+    @keyframes mk48-fadein { from { opacity: 0; } to { opacity: 1; } }
+    #weapons { display: flex; gap: 8px;
+               align-items: flex-end; max-width: min(92vw, 1050px); flex-wrap: wrap; justify-content: center; }
+    #upgrade { left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 8px;
+               align-items: flex-start; max-width: min(90vw, 850px); flex-wrap: wrap; justify-content: center; }
+    .level-bar { position: relative; width: min(60vw, 520px); height: 15px; overflow: hidden;
+                 background: #3e3333; border: 1px solid #686868; border-radius: 3px; }
+    .level-bar-fill { height: 100%; background: #b9a15a; }
+    .level-bar-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                       font: 11px system-ui; color: #fff; text-shadow: 0 1px 2px #000; }
+    .weapon-card, .up { position: relative; display: grid; grid-template-columns: 64px minmax(84px,auto); grid-template-rows: 1fr auto;
+                        align-items: center; gap: 4px 8px; min-width: 152px; min-height: 64px; padding: 6px 9px;
+                        background: rgba(4,18,31,0.82); border: 1px solid #9fb8c8; border-radius: 5px;
+                        color: #fff; text-align: left; }
+    .weapon-card { filter: brightness(0.88); }
+    .weapon-card.selected, .up.selected { border-color: #ffd76a; box-shadow: inset 0 0 0 1px #ffd76a;
+                                          filter: brightness(1.15); background: rgba(68,68,68,0.55); }
+    .weapon-icon-dim { opacity: 0.6; }
+    .weapon-slot { grid-row: 1 / span 2; width: 64px; height: 48px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .weapon-icon { display: block; flex: none; background-image: url("data/sprites_webgl.png"); background-repeat: no-repeat; }
+    .weapon-name { font: 600 11.5px system-ui; line-height: 1.15; white-space: nowrap; }
+    .weapon-ready { font: 11px ui-monospace, monospace; opacity: 0.8; justify-self: end; }
+    .weapon-card:hover, .up:hover { border-color: #fff; filter: brightness(1.2); }
+    .upgrade-progress { flex: 0 0 100%; min-width: min(360px, 90vw); margin: 0 auto 2px; color: #fff;
+                        text-align: center; text-shadow: 0 1px 2px #000; pointer-events: none; }
+    .upgrade-progress-label { font: 12px ui-monospace, monospace; margin-bottom: 4px; }
+    .upgrade-progress-track { height: 9px; overflow: hidden; border: 1px solid #686868; border-radius: 4px;
+                              background: #3e3333; }
+    .upgrade-progress-fill { height: 100%; background: #c6b889; }
+    .upgrade-instructions { font-size: 11px; margin-top: 3px; opacity: 0.85; }
+    @media (max-width: 700px) {
+      #weapons { left: 8px; bottom: 52px; transform: none; flex-direction: column; align-items: flex-start; }
+      .weapon-card { transform: scale(0.8); transform-origin: left bottom; }
+      #upgrade { top: 58px; max-width: 72vw; }
+    }
     #score { right: 10px; top: 10px; }
-    #fps { right: 10px; top: 32px; color: #9fb4cc; }
-    #board { right: 10px; top: 56px; min-width: 150px; background: rgba(0,0,0,0.45); padding: 6px 8px; border-radius: 4px; }
-    #chat { left: 10px; bottom: 10px; width: 260px; background: rgba(0,0,0,0.45); padding: 6px 8px; border-radius: 4px; }
+    #fps { display: none; }
+    #board { right: 12px; top: 44px; min-width: 210px; background: none; padding: 0; text-align: right; }
+    #board .lb-row.me { color: #3aff8c; font-weight: 600; }
+    #board .lb-row.lb-sep { opacity: 0.5; }
+    #board .lb-row { display: flex; justify-content: flex-end; gap: 10px; line-height: 1.45; font-size: 12px; }
+    #board .lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+    #board .lb-total { margin-top: 4px; opacity: 0.7; font-size: 11px; }
+    #board .lb-score { min-width: 46px; text-align: right; font-family: ui-monospace, monospace; opacity: 0.9; }
+    #chat { left: 10px; bottom: 34px; width: min(420px, 46vw); background: none; padding: 0; font-size: 12px;
+             line-height: 1.35; }
     #chat-input { width: 100%; box-sizing: border-box; margin-top: 4px; background: rgba(0,0,0,0.55);
                   color: #dfe9f3; border: 1px solid #35506b; border-radius: 3px; padding: 3px 5px; font: 12px system-ui; }
+    #labels .hp { position: absolute; transform: translate(-50%,-50%); background: rgba(85,85,85,0.55);
+                 border-radius: 2px; overflow: hidden; }
+    #labels .hp i { display: block; height: 100%; }
+    #labels .wpn { position: absolute; width: 0; height: 0; transform: translate(-50%,-50%);
+                  border-style: solid; border-left-color: transparent; border-right-color: transparent;
+                  border-bottom-color: transparent; }
     #labels { inset: 0; position: fixed; pointer-events: none; color: #fff; font: 12px system-ui; text-shadow: 0 1px 2px #000; }
     #menu { inset: 0; position: fixed; display: flex; flex-direction: column; align-items: center;
-            justify-content: center; gap: 14px; background: rgba(0,0,0,0.75); }
+            justify-content: center; gap: 14px; background: rgba(0,0,0,0.75); color: #fff; }
+    #ships span { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.82; }
     #menu h1 { color: #fff; font: 600 42px system-ui, sans-serif; margin: 0 0 8px; }
-    #ships { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 70vw; }
+    #ships { display: flex; flex-direction: column; gap: 10px; width: min(90vw, 560px);
+             max-height: 58vh; overflow: auto; padding: 8px; }
+    .ship-head { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 2px 0 4px; }
+    .ship-head span { font: 600 14px system-ui; letter-spacing: 0.03em; text-shadow: 0 1px 2px #000; }
+    .ship-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 16px; justify-content: center; }
+    .ship-card { position: relative; display: flex; align-items: center; justify-content: center; padding: 6px;
+                 background: rgba(10,20,30,0.72); border: 1px solid #6b7f8c; border-radius: 5px;
+                 color: #f5f8fa; cursor: pointer; zoom: 0.85; }
+    .ship-card:hover { border-color: #fff; filter: brightness(1.15); }
+    .ship-slot { width: 300px; height: 130px; display: flex; align-items: center; justify-content: center;
+                 overflow: hidden; }
+    .ship-icon { display: block; flex: none; background-image: url("data/sprites_webgl.png");
+                 background-repeat: no-repeat; }
+    .ship-lock { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 4px; background: rgba(0,0,0,0.65);
+                 color: #ffe9a8; font: 11px system-ui; text-align: center; }
+    @media (max-width: 1400px) { .ship-card { zoom: 0.7; } }
+    @media (max-width: 1000px) { .ship-card { zoom: 0.6; } }
+    @media (max-width: 600px) { .ship-grid { grid-template-columns: minmax(210px, 1fr); } #ships { max-height: 62vh; } }
+    .setting-row { display: flex; align-items: center; gap: 8px; min-width: 220px; text-align: left; }
+    .setting-check { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center;
+                     border: 1px solid #9fb8c8; border-radius: 3px; font-size: 12px; line-height: 1; }
+    .ships-list { display: grid; grid-template-columns: repeat(3, minmax(130px, 1fr)); gap: 3px 14px;
+                  text-align: left; font-size: 12px; }
+    .ship-line b { color: #ffd76a; font-weight: 600; margin-right: 4px; }
+    .dialog-close { position: absolute; top: 6px; right: 8px; width: 26px; height: 26px;
+                    background: none; border: 1px solid #35506b; border-radius: 4px; color: #dfe9f3;
+                    font: 16px/1 system-ui; cursor: pointer; }
+    .dialog-close:hover { background: rgba(80,120,160,0.25); }
+    #dialog h3 { font-size: 14px; margin: 12px 0 4px; color: #fff; }
+    #dialog p { margin: 6px 0; }
     #dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); max-height: 70vh;
               overflow: auto; width: min(560px, 90vw); background: rgba(6,16,26,0.95); color: #dfe9f3;
-              border: 1px solid #35506b; border-radius: 6px; padding: 14px 18px; font: 13px/1.5 system-ui; display: none; }
+              border: 1px solid #35506b; border-radius: 6px; padding: 14px 18px; font: 13px/1.5 system-ui; }
     #tools { left: 10px; top: 10px; display: flex; gap: 6px; }
     button { background: #1c2b3a; color: #dfe9f3; border: 1px solid #35506b; border-radius: 4px;
              padding: 5px 9px; font: 12px system-ui, sans-serif; cursor: pointer; }
     button:hover { background: #27405a; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+              justify-content: center; gap: 18px; color: #fff; font-family: system-ui, sans-serif; }
+    #logo { width: min(360px, 46vw); margin-bottom: 4px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.35)); }
+    #splash-actions { display: flex; flex-direction: column; gap: 14px; width: min(320px, 68vw); }
+    .gold { background: rgba(30,26,18,.72); border: 2px solid #c9a94e; border-radius: 9px; color: #fff;
+            font: 600 21px/1 system-ui, sans-serif; padding: 16px 18px; cursor: pointer;
+            text-shadow: 0 1px 2px #000; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+    .gold:hover:not(:disabled) { background: rgba(55,45,25,.85); border-color: #f0d071; }
+    .gold:disabled { opacity: .5; cursor: default; }
+    #nickname-input { width: 100%; box-sizing: border-box; padding: 9px 12px; font: 600 15px system-ui;
+                      color: #fff; background: rgba(10,18,28,.85); border: 1px solid #c9a94e;
+                      border-radius: 5px; text-align: center; outline: none; }
+    #nickname-input::placeholder { color: rgba(255,255,255,.55); }
+    #nickname-input { flex: 1; background: rgba(10,18,28,.85); border: 1px solid #c9a94e; border-radius: 4px;
+                      color: #fff; font: 15px system-ui; padding: 8px 10px; }
+    #nickname-row button { background: rgba(30,26,18,.72); border: 1px solid #c9a94e; border-radius: 4px;
+                           color: #fff; font: 14px system-ui; padding: 8px 12px; }
+    #splash-footer { position: fixed; left: 0; right: 0; bottom: 10px; display: flex; justify-content: space-between;
+                     padding: 0 14px; font: 12px system-ui; color: #dfe9f3; pointer-events: none; text-shadow: 0 1px 2px #000; }
+    #splash-footer button { pointer-events: auto; background: none; border: none; color: #dfe9f3;
+                            font: 12px system-ui; padding: 2px 6px; cursor: pointer; }
+    #splash-footer button:hover { color: #fff; text-decoration: underline; }
+    .menu-back { position: absolute; left: 12px; top: 12px; }
+    #menu { background: rgba(0,0,0,0.12); animation: mk48-fadein 1s; }
   </style>
 </head>
 <body>
@@ -36,22 +153,42 @@
   <div id="labels"></div>
   <div id="tools" class="hud">
     <button data-act="dialog:help">Help</button>
-    <button data-act="dialog:ships">Ships</button>
     <button data-act="dialog:about">About</button>
-    <button data-act="setting:names">Names</button>
-    <button data-act="setting:fps">FPS</button>
+    <button data-act="dialog:settings">Settings</button>
   </div>
   <div id="score" class="hud"></div>
   <div id="fps" class="hud"></div>
   <div id="board" class="hud"></div>
-  <div id="weapons" class="hud"></div>
   <div id="upgrade" class="hud"></div>
-  <div id="status" class="hud"></div>
+  <div id="bottom-hud">
+    <div id="status" class="hud"></div>
+    <div id="weapons" class="hud"></div>
+  </div>
+  <div id="hint" class="hud"></div>
+  <div id="death" class="hud"></div>
   <div id="chat" class="hud"></div>
   <input id="chat-input" placeholder="Press Enter to chat" />
-  <div id="menu" style="display:none"><h1>mk48.mbt</h1><div id="ships"></div></div>
-  <div id="dialog"></div>
+  <div id="splash">
+    <img id="logo" src="data/logo.svg" alt="mk48.io">
+    <div id="splash-actions">
+      <button id="start" class="gold" data-act="splash:start">Start</button>
+      <input id="nickname-input" maxlength="16" placeholder="Nickname" autocomplete="nickname" spellcheck="false">
+    </div>
+  </div>
+  <div id="splash-footer">
+    <span>mk48.mbt · MoonBit port</span>
+    <span>
+      <button data-act="dialog:ships">Ships</button>
+      <button data-act="dialog:help">Help</button>
+      <button data-act="dialog:about">About</button>
+      <button data-act="dialog:settings">Settings</button>
+    </span>
+  </div>
+  <div id="menu" style="display:none"><button id="menu-back" class="menu-back" data-act="splash:back">Back</button><div id="ships"></div></div>
+  <div id="dialog" style="display:none"></div>
   <img id="atlas" src="data/sprites_webgl.png" alt="" style="display:none">
+  <img id="atlas-normal" src="data/sprites_normal_webgl.png" alt="" style="display:none">
+  <img id="textures" src="data/textures.png" alt="" style="display:none">
   <script type="module" src="pkg/mk48.js"></script>
 </body>
 </html>

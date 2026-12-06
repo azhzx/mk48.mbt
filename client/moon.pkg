@@ -1,5 +1,5 @@
 import {
-  "moonbitlang/core/math" @math,
+  "moonbitlang/core/math",
   "azhzx/mk48/common" @com,
   "azhzx/mk48/sim",
 }
