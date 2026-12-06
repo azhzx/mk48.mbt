@@ -7,6 +7,9 @@ A MoonBit port of [mk48.io](https://mk48.io), a naval combat game. Derived from
 The simulation and the browser client are MoonBit packages compiled to JavaScript; the page
 in `web/static/` is a thin HTML shell around them.
 
+Published on mooncakes.io as [`azhzx/mk48`](https://mooncakes.io/docs/azhzx/mk48)
+(`moon add azhzx/mk48`).
+
 ## State
 
 | Part | State |
