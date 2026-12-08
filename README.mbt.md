@@ -60,4 +60,6 @@ kept in the tree so that a clone runs without building.
 ## License and provenance
 
 AGPL-3.0-or-later, the same licence as the upstream project. Copied assets, generated files
-and their origins are listed in [NOTICE](NOTICE).
+and their origins are listed in [NOTICE](NOTICE). The compiled browser bundle also contains
+the MoonBit core standard library (Apache-2.0); its licence, attribution and core's own
+NOTICE are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [licenses/](licenses/).

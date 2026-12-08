@@ -57,4 +57,6 @@ python3 -m http.server 8080 --directory web/static
 ```
 
 Any static host works: every path in the page is relative, so the folder can be served from
-the root or from a sub-path.
+the root or from a sub-path. `pkg/mk48.js` bundles the MoonBit core standard library, so
+keep [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and `licenses/` with any copy of
+the site you publish.

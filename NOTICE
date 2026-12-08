@@ -42,3 +42,12 @@ are not part of this repository. The runtime only needs web/static/data.
 
 Every asset listed above, and the algorithms translated from upstream, remain under the
 upstream AGPL-3.0-or-later; see LICENSE and LICENSE_AGPL.
+
+Third-party software inside the build output
+--------------------------------------------
+
+web/static/pkg/mk48.js is compiled MoonBit code, so it links the MoonBit core standard
+library (Apache-2.0, © International Digital Economy Academy). Its license text and its own
+NOTICE are kept in licenses/, and the bundled components are tracked in
+THIRD_PARTY_NOTICES.md. The AGPL-3.0 licence of this project does not replace those
+attributions.
