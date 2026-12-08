@@ -15,13 +15,15 @@ echo "==> moon build --target js --release"
 moon build --target js --release
 
 BUNDLE="_build/js/release/build/web/web.js"
-if [ -f "$BUNDLE" ]; then
-  echo "==> install bundle"
-  mkdir -p web/static/pkg
-  cp "$BUNDLE" web/static/pkg/mk48.js
-  ls -la web/static/pkg/mk48.js
-else
-  echo "note: no browser bundle yet (web package pending; sim builds as bridge/cmd)"
+if [ ! -f "$BUNDLE" ]; then
+  echo "error: $BUNDLE missing after 'moon build --target js --release'" >&2
+  echo "       the web package must produce an executable bundle" >&2
+  exit 1
 fi
+
+echo "==> install bundle"
+mkdir -p web/static/pkg
+cp "$BUNDLE" web/static/pkg/mk48.js
+ls -la web/static/pkg/mk48.js
 
 echo "build ok"

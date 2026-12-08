@@ -7,6 +7,9 @@ A MoonBit port of [mk48.io](https://mk48.io), a naval combat game. Derived from
 The simulation and the browser client are MoonBit packages compiled to JavaScript; the page
 in `web/static/` is a thin HTML shell around them.
 
+**Play in the browser:** <https://azhzx.github.io/mk48.mbt/> — built from `main` by the
+`pages` workflow on every push.
+
 Published on mooncakes.io as [`azhzx/mk48`](https://mooncakes.io/docs/azhzx/mk48)
 (`moon add azhzx/mk48`).
 
@@ -24,18 +27,16 @@ Published on mooncakes.io as [`azhzx/mk48`](https://mooncakes.io/docs/azhzx/mk48
 ## Build and run
 
 ```bash
-moon check
-moon test
-./build.sh            # check + test + build --target js + copy the bundle
+./build.sh            # moon check + moon test + js build, writes web/static/pkg/mk48.js
 python3 -m http.server 8080 --directory web/static
 ```
 
-Open <http://localhost:8080/>. A plain `file://` open does not work: the page fetches the
-sprite atlas and the terrain textures.
+Open <http://localhost:8080/>. The bundle is generated, not committed: run `./build.sh` first,
+or the page loads without `pkg/mk48.js`. A plain `file://` open does not work either — the
+page fetches the sprite atlas and the terrain textures.
 
-`build.sh` stops at the first failing step and copies
-`_build/js/release/build/web/web.js` to `web/static/pkg/mk48.js`, the only generated file
-kept in the tree so that a clone runs without building.
+`build.sh` stops at the first failing step and fails hard if
+`_build/js/release/build/web/web.js` is missing.
 
 ## Layout
 

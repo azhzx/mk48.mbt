@@ -2891,7 +2891,8 @@ fn dialog_html(app : App) -> String {
       "<p>Mk48.io is a naval combat game created by Softbear, released under AGPL-3.0-or-later.</p>" +
       "<p>This is an unofficial single-player MoonBit port: simulation and client are written in MoonBit and compiled to JavaScript.</p>" +
       "<p>Upstream: <a href=\"https://mk48.io/\" target=\"_blank\" rel=\"noopener\">mk48.io</a><br/>" +
-      "License: <a href=\"https://www.gnu.org/licenses/agpl-3.0.html\" target=\"_blank\" rel=\"noopener\">AGPL-3.0-or-later</a></p>" +
+      "License: <a href=\"https://www.gnu.org/licenses/agpl-3.0.html\" target=\"_blank\" rel=\"noopener\">AGPL-3.0-or-later</a><br/>" +
+      "Third-party notices: <a href=\"legal/THIRD_PARTY_NOTICES.md\" target=\"_blank\" rel=\"noopener\">MoonBit core (Apache-2.0) and bundled assets</a></p>" +
       "<p><button data-act=\"dialog:close\">Close</button></p>"
   }
   let close = "<p><button data-act=\"dialog:close\">Close</button></p>"

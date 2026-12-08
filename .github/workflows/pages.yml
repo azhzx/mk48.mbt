@@ -1,0 +1,53 @@
+name: pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install moonbit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+      - name: moon update
+        run: moon update
+      - name: moon build (js)
+        run: moon build --target js --release
+      - name: assemble site
+        run: |
+          # The bundle is generated, never committed: build it into the page first.
+          mkdir -p web/static/pkg site
+          cp _build/js/release/build/web/web.js web/static/pkg/mk48.js
+          cp -R web/static/. site/
+          # The page links to legal/THIRD_PARTY_NOTICES.md from its About dialog.
+          mkdir -p site/legal
+          cp THIRD_PARTY_NOTICES.md NOTICE LICENSE LICENSE_AGPL site/legal/
+          cp -R licenses site/legal/licenses
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

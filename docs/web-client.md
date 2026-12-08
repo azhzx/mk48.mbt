@@ -8,7 +8,7 @@ remains in the page.
 
 ```
 index.html          page shell: HUD markup, styles, canvases
-pkg/mk48.js         MoonBit -> JS bundle produced by ./build.sh
+pkg/mk48.js         MoonBit -> JS bundle produced by ./build.sh (generated, not committed)
 data/               entity tables, sprite atlas + normal map, terrain textures, audio sprite
 shaders/            the eight upstream GLSL programs, used verbatim
 ```
@@ -56,7 +56,11 @@ that were used while porting; they only log or expose state and do not change ga
 python3 -m http.server 8080 --directory web/static
 ```
 
+The bundle is generated, not committed. `./build.sh` writes it to `web/static/pkg/mk48.js`
+and fails hard if `moon build --target js --release` produced nothing.
+
 Any static host works: every path in the page is relative, so the folder can be served from
 the root or from a sub-path. `pkg/mk48.js` bundles the MoonBit core standard library, so
-keep [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and `licenses/` with any copy of
-the site you publish.
+ship [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and `licenses/` with any copy of
+the site you publish. The `pages` workflow does exactly that: it assembles `site/` from
+`web/static` plus the licence files under `site/legal/`, and the About dialog links to them.

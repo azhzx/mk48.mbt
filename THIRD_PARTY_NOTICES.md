@@ -6,7 +6,9 @@ listed here.
 
 This file, [NOTICE](NOTICE) and the [licenses/](licenses/) directory ship with every
 distributed copy of the project — the Git repository, the mooncakes.io package, and the
-built browser bundle below.
+browser bundle built by `./build.sh` / the `pages` workflow. The hosted demo
+(<https://azhzx.github.io/mk48.mbt/>) serves the same files under `/legal/`, and the About
+dialog links to them.
 
 ## Bundled in `web/static/pkg/mk48.js`
 
