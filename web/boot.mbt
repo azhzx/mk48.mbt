@@ -31,7 +31,6 @@ struct App {
   mut cam_x : Float
   mut cam_y : Float
   mut zoom : Float
-  mut selected : String
   fire_limiter : @client.FireLimiter
   mut reverse : Bool
   mut first_control : Bool
@@ -60,7 +59,7 @@ struct App {
   mut hint_started : Float
   mut tutorial_hint_done : Bool
   mut splash : Bool
-  mut alias : String
+  mut player_alias : String
   mut nickname_open : Bool
   mut debug_killed : Bool
   mut debug_points_given : Bool
@@ -136,24 +135,6 @@ fn show_game_hud(visible : Bool) -> Unit {
     @client.show(id, visible)
   }
   @client.show("chat-input", visible)
-}
-
-///|
-/// World units per NDC unit (half the visible width), for mouse aiming.
-fn aim_world_scale(app : App) -> Float {
-  let backing = Float::from_int(@client.canvas_width(app.canvas))
-  if app.zoom <= 0.0 {
-    0.0
-  } else {
-    backing / (2.0 * app.zoom)
-  }
-}
-
-///|
-fn css_aim_zoom(app : App) -> Float {
-  let backing_width = Float::from_int(@client.canvas_width(app.canvas).max(1))
-  let css_width = Float::from_double(@client.canvas_rect_width(app.canvas))
-  @client.css_render_zoom(app.zoom, backing_width, css_width)
 }
 
 ///|
@@ -489,7 +470,7 @@ fn mouse_world(app : App, render_time : Float) -> @com.Vec2 {
 
 ///|
 fn terrain_csv(world : @sim.World, size : Int32) -> String {
-  let out = StringBuilder::new()
+  let out = StringBuilder()
   let half = size / 2
   // The terrain quad spans +/-12800 world units, so the texture must too.
   let step : Float = 25600.0 / Float::from_int(size)
@@ -799,10 +780,6 @@ fn control_for(app : App, dt : Float) -> @sim.Control {
   }
   if @client.key_pressed("Tab") {
     app.selected_entity = @client.next_weapon(groups, app.selected_entity)
-    match app.selected_entity {
-      Some(t) => app.selected = t.sprite_name()
-      None => ()
-    }
   }
   if app.selected_entity is Some(selected) && !groups.contains(selected) {
     let wanted_kind = selected.data().sub_kind
@@ -1008,7 +985,7 @@ fn control_for(app : App, dt : Float) -> @sim.Control {
 
 ///|
 fn armament_marker_vertices(app : App) -> (String, Int32) {
-  let out = StringBuilder::new()
+  let out = StringBuilder()
   let mut count = 0
   let self_id = app.tuple.player.player_id
   for c in app.world.get_player_view(app.tuple).contacts() {
@@ -1163,10 +1140,10 @@ fn frame(app : App, t_ms : Double) -> Unit {
     }
   }
   let typed_alias = @client.value_of("nickname-input")
-  if typed_alias.length() > 0 && typed_alias != app.alias {
-    app.alias = @client.stored_alias(typed_alias)
-    @client.storage_set("alias", app.alias)
-    app.tuple.set_alias(app.alias)
+  if typed_alias.length() > 0 && typed_alias != app.player_alias {
+    app.player_alias = @client.stored_alias(typed_alias)
+    @client.storage_set("alias", app.player_alias)
+    app.tuple.set_alias(app.player_alias)
   }
   let now_ms = @client.now_ms()
   if app.music_track is Some(_) && now_ms >= app.music_end_ms {
@@ -1443,7 +1420,7 @@ fn frame(app : App, t_ms : Double) -> Unit {
   if shadow_enabled {
     let half_w : Float = Float::from_int(w) / (2.0 * app.zoom)
     let extent : Float = half_w * 1.2
-    let csv = StringBuilder::new()
+    let csv = StringBuilder()
     let mut first = true
     for c in app.world.get_player_view(app.tuple).contacts() {
       if c.entity_type is None {
@@ -1891,7 +1868,9 @@ pub fn start() -> Unit {
       (
         i,
         id,
-        @sim.Bot::new(@sim.Rng::new(0x9E3779B9UL + i.to_uint().to_uint64())),
+        @sim.Bot::new(
+          @sim.Rng::new(0x9E3779B9UL + i.reinterpret_as_uint().to_uint64()),
+        ),
       ),
     )
   }
@@ -1971,7 +1950,6 @@ pub fn start() -> Unit {
       0.0
     },
     zoom: 1.2,
-    selected: "",
     fire_limiter: @client.FireLimiter::new(),
     reverse: false,
     last_mouse_down: false,
@@ -2000,7 +1978,7 @@ pub fn start() -> Unit {
     hint_started: 0.0,
     tutorial_hint_done: false,
     splash: !@client.debug_flag("menu"),
-    alias: @client.stored_alias(@client.storage_get("alias")),
+    player_alias: @client.stored_alias(@client.storage_get("alias")),
     nickname_open: false,
     debug_killed: false,
     debug_points_given: false,
@@ -2008,7 +1986,7 @@ pub fn start() -> Unit {
     debug_torp_given: false,
     debug_deadpoints_given: false,
     spawn_level: 1,
-    ship_unlock_attempts: Map::new(),
+    ship_unlock_attempts: Map([]),
     upgrade_level: 1,
     last_score: 0,
     last_hp: 0,
@@ -2066,7 +2044,7 @@ fn armament_html(app : App, boat : @sim.Entity) -> String {
       Some(current) => current == t
       None => false
     }
-    let group_index = groups.find_index(fn(item) { item == t }).unwrap_or(0) + 1
+    let group_index = groups.search_by(fn(item) { item == t }).unwrap_or(0) + 1
     let uv = match @client.find_sprite(t.sprite_name()) {
       Some(sprite) => Some((sprite.u0, sprite.v0, sprite.u1, sprite.v1))
       None => None
@@ -2138,7 +2116,7 @@ fn upgrade_html(app : App) -> String {
     None => false
   }
   let current_position = current_player_position(app)
-  let out = StringBuilder::new()
+  let out = StringBuilder()
   if level > min_level {
     out.write_string("<button data-act=\"upgradelevel:prev\">◀</button>")
   }
@@ -2304,14 +2282,14 @@ fn handle_click(app : App, act : String) -> Unit {
     return
   }
   let i = colon.unwrap()
-  let kind = act.substring(start=0, end=i)
-  let arg = act.substring(start=i + 1, end=act.length())
+  let kind = act[:i].to_owned()
+  let arg = act[i + 1:].to_owned()
   if kind == "splash" {
     if arg == "start" {
       let typed = @client.value_of("nickname-input")
       if typed.length() > 0 {
-        app.alias = @client.stored_alias(typed)
-        @client.storage_set("alias", app.alias)
+        app.player_alias = @client.stored_alias(typed)
+        @client.storage_set("alias", app.player_alias)
       }
       app.splash = false
       app.nickname_open = false
@@ -2326,11 +2304,13 @@ fn handle_click(app : App, act : String) -> Unit {
       @client.show("menu", false)
     } else if arg == "nickname" {
       app.nickname_open = !app.nickname_open
-      @client.set_value("nickname-input", app.alias)
+      @client.set_value("nickname-input", app.player_alias)
       @client.toggle_class("nickname-row", "open", app.nickname_open)
     } else if arg == "save-nickname" {
-      app.alias = @client.stored_alias(@client.value_of("nickname-input"))
-      @client.storage_set("alias", app.alias)
+      app.player_alias = @client.stored_alias(
+        @client.value_of("nickname-input"),
+      )
+      @client.storage_set("alias", app.player_alias)
       app.nickname_open = false
       @client.toggle_class("nickname-row", "open", false)
     }
@@ -2362,7 +2342,7 @@ fn handle_click(app : App, act : String) -> Unit {
           return
         }
         let cmd : @sim.SpawnCommand = {
-          player_alias: Some(app.alias),
+          player_alias: Some(app.player_alias),
           entity_type: t,
         }
         ignore(
@@ -2460,7 +2440,6 @@ fn handle_click(app : App, act : String) -> Unit {
     return
   }
   if kind == "weapon" {
-    app.selected = arg
     app.selected_entity = find_type(arg)
     return
   }
@@ -2559,11 +2538,11 @@ fn handle_click(app : App, act : String) -> Unit {
 
 ///|
 fn leaderboard_html(app : App) -> String {
-  let out = StringBuilder::new()
+  let out = StringBuilder()
   let rows : Array[(@sim.PlayerId, Int32, String)] = []
   for e in app.world.players.all() {
     rows.push(
-      (e.0, e.1.score(), @client.player_label(e.0.is_bot(), e.1.alias())),
+      (e.0, e.1.score(), @client.player_label(e.0.is_bot(), e.1.player_alias())),
     )
   }
   for i = 0; i < rows.length(); i = i + 1 {
@@ -2605,7 +2584,7 @@ fn leaderboard_html(app : App) -> String {
       "<div class=\"lb-row me\"><span class=\"lb-name\">" +
       my_rank.to_string() +
       ". " +
-      @client.player_label(me.is_bot(), app.alias) +
+      @client.player_label(me.is_bot(), app.player_alias) +
       "</span><span class=\"lb-score\">" +
       app.world.get_player_view(app.tuple).score().to_string() +
       "</span></div>",
@@ -2621,7 +2600,7 @@ fn leaderboard_html(app : App) -> String {
 
 ///|
 fn labels_html(app : App) -> String {
-  let out = StringBuilder::new()
+  let out = StringBuilder()
   let bw = Float::from_int(@client.canvas_width(app.canvas).max(1))
   let bh = Float::from_int(@client.canvas_height(app.canvas).max(1))
   let cw = Float::from_double(@client.canvas_rect_width(app.canvas))
@@ -2718,7 +2697,8 @@ fn labels_html(app : App) -> String {
         let name = match c.player_id() {
           Some(id) =>
             match app.world.players.get(id) {
-              Some(player) => @client.player_label(id.is_bot(), player.alias())
+              Some(player) =>
+                @client.player_label(id.is_bot(), player.player_alias())
               None => @client.player_label(id.is_bot(), "")
             }
           None => "?"
@@ -2771,7 +2751,7 @@ fn labels_html(app : App) -> String {
 
 ///|
 fn chat_html(app : App) -> String {
-  let out = StringBuilder::new()
+  let out = StringBuilder()
   let n = if app.chat.length() < 6 { app.chat.length() } else { 6 }
   let start = app.chat.length() - n
   for i = start; i < app.chat.length(); i = i + 1 {
@@ -2830,28 +2810,11 @@ fn play_clip_delayed_at(
 }
 
 ///|
-fn play_clip_delayed(name : String, volume : Double, delay : Double) -> Unit {
-  match @client.find_clip(name) {
-    Some(c) => @client.audio_play_delayed(c.start, c.duration, delay, volume)
-    None => ()
-  }
-}
-
-///|
 struct Trail {
   x : Float
   y : Float
   mut alpha : Float
   size : Float
-}
-
-///|
-fn on_off(value : Bool) -> String {
-  if value {
-    "On"
-  } else {
-    "Off"
-  }
 }
 
 ///|
@@ -2895,7 +2858,6 @@ fn dialog_html(app : App) -> String {
       "Third-party notices: <a href=\"legal/THIRD_PARTY_NOTICES.md\" target=\"_blank\" rel=\"noopener\">MoonBit core (Apache-2.0) and bundled assets</a></p>" +
       "<p><button data-act=\"dialog:close\">Close</button></p>"
   }
-  let close = "<p><button data-act=\"dialog:close\">Close</button></p>"
   if app.dialog == "settings" {
     return "<h2>Settings</h2>" +
       setting_row("names", "Names", app.show_names) +
@@ -2908,7 +2870,7 @@ fn dialog_html(app : App) -> String {
       "<p><button data-act=\"setting:antialias\">Antialias (reload to apply)</button></p>" +
       "<p><button data-act=\"dialog:close\">Close</button></p>"
   }
-  let out = StringBuilder::new()
+  let out = StringBuilder()
   out.write_string("<h2>Ships</h2>")
   for t in @com.EntityType::all() {
     let d = t.data()

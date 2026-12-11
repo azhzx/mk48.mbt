@@ -237,7 +237,7 @@ pub fn Renderer::draw_terrain(
   gl_bind_texture(self.gl, tex)
   gl_use(self.gl, self.program)
   gl_uniform1i(self.gl, self.uni_tex, 0)
-  let verts = StringBuilder::new()
+  let verts = StringBuilder()
   push_quad(verts, 0.0, 0.0, half, half, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
   self.draw(w, h, cam_x, cam_y, zoom, verts.to_string(), 6)
 }

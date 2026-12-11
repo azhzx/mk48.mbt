@@ -275,7 +275,7 @@ pub fn ShadowMap::render(
       3,
       0,
     )
-    gl_draw_arrays(self.gl, 0, boat_csv.split(",").length() / 3)
+    gl_draw_arrays(self.gl, 0, boat_csv.split(",").count() / 3)
   }
   gl_depth_test(self.gl, false)
   gl_bind_framebuffer(self.gl, gl_null_handle())

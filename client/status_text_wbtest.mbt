@@ -24,7 +24,7 @@ test "status information follows upstream order" {
   assert_true(line.has_prefix("G5 "))
   assert_true(line.contains("kn"))
   assert_true(line.contains("° ["))
-  assert_true(line.ends_with("  (12E,    7S)"))
+  assert_true(line.has_suffix("  (12E,    7S)"))
 }
 
 ///|
@@ -37,7 +37,7 @@ test "status information includes FPS only when the upstream setting enables it"
   )
   assert_false(status_information_with_fps(base, None).contains("fps"))
   assert_true(
-    status_information_with_fps(base, Some(123.4)).ends_with("123.4 fps"),
+    status_information_with_fps(base, Some(123.4)).has_suffix("123.4 fps"),
   )
 }
 

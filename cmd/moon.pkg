@@ -1,5 +1,0 @@
-// Command-line tools and demos
-import {
-  "azhzx/mk48/common" @com,
-  "azhzx/mk48/sim",
-}

@@ -5,7 +5,7 @@ test "baked shadow injections land in the fragment source" {
   assert_true(src.contains("sun *= texture(uShadowTex"))
   let mut i = 0
   for view in src.split("\n") {
-    let line = view.to_string()
+    let line = view.to_owned()
     if line.contains("uShadowTex") || line.contains("sun *=") {
       println(i.to_string() + ": " + line)
     }

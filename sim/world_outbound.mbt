@@ -185,14 +185,13 @@ pub fn PlayerView::world_radius(self : PlayerView) -> Float {
 
 ///|
 /// The camera parameters used for the visibility model.
-struct Camera {
+priv struct Camera {
   active : Bool
   inner : Float
   position : @com.Vec2
   radar : Float
   sonar : Float
   speed : Float
-  view : Float
   visual : Float
 }
 
@@ -236,7 +235,6 @@ pub fn World::get_player_view(self : World, tuple : PlayerTuple) -> PlayerView {
       radar,
       sonar,
       speed: entity.transform.velocity.abs().to_mps(),
-      view: data.camera_range(),
       visual,
     }
   } else if player.status
@@ -258,7 +256,6 @@ pub fn World::get_player_view(self : World, tuple : PlayerTuple) -> PlayerView {
       radar: range,
       sonar: range,
       speed: (0.0 : Float),
-      view: range,
       visual: range,
     }
   } else {
@@ -270,7 +267,6 @@ pub fn World::get_player_view(self : World, tuple : PlayerTuple) -> PlayerView {
       radar: range,
       sonar: range,
       speed: (0.0 : Float),
-      view: range,
       visual: range,
     }
   }
@@ -455,15 +451,6 @@ pub fn World::get_player_view(self : World, tuple : PlayerTuple) -> PlayerView {
 fn reciprocal_squared(x : Float) -> Float {
   if x > 0.0 {
     1.0 / (x * x)
-  } else {
-    1000000000000.0
-  }
-}
-
-///|
-fn reciprocal(x : Float) -> Float {
-  if x > 0.0 {
-    1.0 / x
   } else {
     1000000000000.0
   }

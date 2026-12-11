@@ -4,18 +4,18 @@
 /// terrain coords (terrain.rs ARCTIC = 562, TROPICS = 422).
 test "noise generator matches upstream Rust" {
   // Land and coast.
-  assert_eq(noise_generator(0, 0), 98)
-  assert_eq(noise_generator(0, 512), 65)
-  assert_eq(noise_generator(320, 448), 105)
-  assert_eq(noise_generator(256, 256), 104)
-  assert_eq(noise_generator(768, 128), 101)
+  assert_eq(@sim.noise_generator(0, 0), 98)
+  assert_eq(@sim.noise_generator(0, 512), 65)
+  assert_eq(@sim.noise_generator(320, 448), 105)
+  assert_eq(@sim.noise_generator(256, 256), 104)
+  assert_eq(@sim.noise_generator(768, 128), 101)
   // Negative raw heights: Rust's `as u8` saturates them to 0 (deep water).
-  assert_eq(noise_generator(128, 512), 0)
-  assert_eq(noise_generator(0, 576), 0)
-  assert_eq(noise_generator(64, 640), 0)
+  assert_eq(@sim.noise_generator(128, 512), 0)
+  assert_eq(@sim.noise_generator(0, 576), 0)
+  assert_eq(@sim.noise_generator(64, 640), 0)
   // Arctic ice sheet.
-  assert_eq(noise_generator(512, 960), 159)
-  assert_eq(noise_generator(960, 960), 143)
+  assert_eq(@sim.noise_generator(512, 960), 159)
+  assert_eq(@sim.noise_generator(960, 960), 143)
 }
 
 ///|
@@ -31,7 +31,7 @@ test "noise generator grid checksum matches upstream" {
       if x % 64 != 0 {
         continue
       }
-      sum += noise_generator(x, y)
+      sum += @sim.noise_generator(x, y)
     }
   }
   assert_eq(sum, 25282)

@@ -41,7 +41,9 @@ fn permutation_table_new(seed : UInt32) -> FixedArray[UInt32] {
     FixedArray::from_array([s0, s1, s2, s3])
   }
   // seq = [0..256), shuffled.
-  let seq : FixedArray[UInt32] = FixedArray::makei(256, i => i.to_uint())
+  let seq : FixedArray[UInt32] = FixedArray::makei(256, i => {
+    i.reinterpret_as_uint()
+  })
   for i = 255; i >= 1; i = i - 1 {
     // gen_index(rng, i + 1) = rng.gen_range(0..(i + 1) as u32).
     let j = gen_range_u32(state, i + 1)
@@ -69,14 +71,14 @@ fn xorshift_next_u32(state : FixedArray[UInt32]) -> UInt32 {
 /// Replicates rand 0.8.5 `rng.gen_range(0..ubound)` for u32, including the
 /// zone-based rejection sampling.
 fn gen_range_u32(state : FixedArray[UInt32], ubound : Int32) -> Int32 {
-  let range = ubound.to_uint()
+  let range = ubound.reinterpret_as_uint()
   // zone = (range << range.leading_zeros()) - 1 (u32 wrapping).
   let lz = range.clz()
   let zone = (range << lz) - 1U
   for ;; {
     let v = xorshift_next_u32(state)
     let product = v.to_uint64() * range.to_uint64()
-    let hi = (product >> 32).to_uint().to_int()
+    let hi = (product >> 32).to_uint().reinterpret_as_int()
     let lo = (product & 0xffffffffUL).to_uint()
     if lo <= zone {
       return hi
@@ -103,8 +105,8 @@ pub fn SuperSimplex::with_seed(seed : UInt32) -> SuperSimplex {
 /// PermutationTable::get2.
 fn perm_get2(values : FixedArray[UInt32], x : Int32, y : Int32) -> Int32 {
   let y = y & 0xff
-  let i = values[x & 0xff].to_int() ^ y
-  values[i].to_int()
+  let i = values[x & 0xff].reinterpret_as_int() ^ y
+  values[i].reinterpret_as_int()
 }
 
 ///|

@@ -120,7 +120,7 @@ pub fn Hint::default() -> Hint {
 /// A player, either a real person or a bot.
 pub struct TempPlayer {
   player_id : PlayerId
-  mut alias : String
+  mut player_alias : String
   rank : RankNumber?
   mut score : Int32
   /// Bots and humans alike may be in teams (teams unused in single player).
@@ -137,7 +137,7 @@ pub struct TempPlayer {
 pub fn TempPlayer::new(player_id : PlayerId, rank : RankNumber?) -> TempPlayer {
   {
     player_id,
-    alias: "",
+    player_alias: "",
     rank,
     score: 0,
     team_id: None,
@@ -185,8 +185,11 @@ pub fn PlayerTuple::extension(self : PlayerTuple) -> EntityExtension {
 
 ///|
 /// Sets the player's alias (used by the nickname field).
-pub fn PlayerTuple::set_alias(self : PlayerTuple, alias : String) -> Unit {
-  self.player.alias = alias
+pub fn PlayerTuple::set_alias(
+  self : PlayerTuple,
+  player_alias : String,
+) -> Unit {
+  self.player.player_alias = player_alias
 }
 
 ///|
@@ -215,8 +218,8 @@ pub fn PlayerTuple::status(self : PlayerTuple) -> Status {
 
 ///|
 /// Returns the player's alias.
-pub fn PlayerTuple::alias(self : PlayerTuple) -> String {
-  self.player.alias
+pub fn PlayerTuple::player_alias(self : PlayerTuple) -> String {
+  self.player.player_alias
 }
 
 ///|
@@ -293,7 +296,7 @@ pub fn get_player_boat(world : World, player_id : PlayerId) -> Entity? {
   match world.players.get(player_id) {
     Some(tuple) =>
       match tuple.player.status {
-        Alive(entity_index~) => Some(world.entities.index(entity_index))
+        Alive(entity_index~, ..) => Some(world.entities.index(entity_index))
         _ => None
       }
     None => None

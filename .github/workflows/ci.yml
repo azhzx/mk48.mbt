@@ -14,7 +14,7 @@ jobs:
       - name: moon update
         run: moon update
       - name: moon check
-        run: moon check
+        run: moon check --deny-warn
       - name: moon test
         run: moon test
       - name: moon build (js)

@@ -335,7 +335,9 @@ test "entity type indexing" {
   assert_eq(EntityType::from_index(-1), None)
   // Roundtrip over all types.
   for i = 0; i < ENTITY_TYPE_COUNT; i = i + 1 {
-    guard EntityType::from_index(i) is Some(t)
+    guard EntityType::from_index(i) is Some(t) else {
+      fail("from_index(\{i}) returned None")
+    }
     assert_eq(t.to_index(), i)
   }
 }
@@ -586,9 +588,9 @@ test "entity data: Mark18 torpedo" {
   let t = EntityType::Mark18.data()
   assert_eq(t.kind, Weapon)
   assert_eq(t.sub_kind, Torpedo)
-  // Damage: 0.27 * length^0.7 (length 6.2).
+  // Damage: 0.27 * length^0.7 (length 6.2, so 6.2^0.7 = 3.5864944).
   let dmg_coeff : Float = 0.27
-  let dmg_base : Float = Float::from_double(6.2.pow(0.7))
+  let dmg_base : Float = 3.5864944
   assert_true((t.damage - dmg_coeff * dmg_base).abs() < 0.0001)
   // Non-homing torpedo reload is 8 s.
   assert_eq(t.reload.0, Ticks::from_secs(8.0).0)

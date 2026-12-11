@@ -20,7 +20,10 @@ test "bot roster spawns boats and stays in the player list" {
   let bots : Array[(PlayerId, Bot)] = []
   for i = 1; i <= 5; i = i + 1 {
     bots.push(
-      (world.add_bot(i), Bot::new(Rng::new(42UL + i.to_uint().to_uint64()))),
+      (
+        world.add_bot(i),
+        Bot::new(Rng::new(42UL + i.reinterpret_as_uint().to_uint64())),
+      ),
     )
   }
   for step = 0; step < 3; step = step + 1 {

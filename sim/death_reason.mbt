@@ -50,5 +50,6 @@ pub fn DeathReason::compare_for_sort(
   self : DeathReason,
   _other : DeathReason,
 ) -> Int32 {
+  ignore(self)
   0
 }

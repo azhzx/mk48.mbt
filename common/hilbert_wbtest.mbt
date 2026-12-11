@@ -29,7 +29,9 @@ test "hilbert h2xy covers 64x64 uniquely" {
   let seen : Map[Int32, Unit] = Map([])
   for h = 0; h < 4096; h = h + 1 {
     let (x, y) = hilbert_h2xy(h.reinterpret_as_uint())
-    guard x >= 0 && x < 64 && y >= 0 && y < 64
+    guard x >= 0 && x < 64 && y >= 0 && y < 64 else {
+      fail("h2xy(\{h}) out of range: (\{x}, \{y})")
+    }
     assert_true(!seen.contains(x * 64 + y))
     seen[x * 64 + y] = ()
   }

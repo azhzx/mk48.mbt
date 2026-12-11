@@ -349,10 +349,6 @@ pub struct Terrain {
 }
 
 ///|
-/// Ticks per second (10 Hz).
-const TICKS_PER_SECOND : Int32 = 10
-
-///|
 /// Allocates a Terrain with a zero generator.
 pub fn Terrain::new() -> Terrain {
   Terrain::with_generator(fn(_, _) { 0 })
@@ -387,7 +383,9 @@ fn Terrain::next_random(self : Terrain) -> UInt32 {
 ///|
 /// Random regeneration delay in ticks (20 minutes ± 25%).
 fn Terrain::regen_delay(self : Terrain) -> Int32 {
-  let r : Float = Float::from_int(self.next_random().to_int() & 0x7fffffff) /
+  let r : Float = Float::from_int(
+      self.next_random().reinterpret_as_int() & 0x7fffffff,
+    ) /
     2147483648.0
   // Upstream: gen_range(0.75..1.25) * 60 * 20 seconds = 900..1500 s.
   let delay_secs : Float = 60.0 * 20.0 * (0.75 + r * 0.5)
@@ -816,11 +814,6 @@ pub(all) struct RelativeCoord {
 ///|
 pub fn RelativeCoord::from_coord(coord : Coord) -> RelativeCoord {
   { x: coord.x % CHUNK_SIZE, y: coord.y % CHUNK_SIZE, }
-}
-
-///|
-fn RelativeCoord::into_coord(self : RelativeCoord, chunk_id : ChunkId) -> Coord {
-  { x: self.x + chunk_id.x * CHUNK_SIZE, y: self.y + chunk_id.y * CHUNK_SIZE, }
 }
 
 ///|

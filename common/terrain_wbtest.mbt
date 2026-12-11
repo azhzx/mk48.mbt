@@ -121,7 +121,7 @@ test "terrain sample on zero terrain" {
   let terrain = Terrain::new()
   // Zero data everywhere: bicubic blend stays below sea level.
   let sample = terrain.sample(Vec2::new(100.0, 100.0))
-  guard sample is Some(alt)
+  guard sample is Some(alt) else { fail("sample returned None") }
   assert_eq(alt.0, -128)
 }
 
@@ -132,7 +132,7 @@ test "terrain modify roundtrip" {
   let result = terrain.modify(
     TerrainMutation::simple(Vec2::new(0.0, 0.0), 200.0),
   )
-  guard result is Some(modified)
+  guard result is Some(modified) else { fail("modify returned None") }
   assert_true(modified)
   // The center pixel was raised (reverse lookup clamps to LUT steps). Upstream
   // saturates the terrain byte at 255, so the top pixel is 0xF0, not the old
@@ -140,7 +140,7 @@ test "terrain modify roundtrip" {
   assert_eq(terrain.at({ x: 512, y: 512, }), 240)
   // Sample trends upward toward the modified pixels.
   let alt = terrain.sample(Vec2::new(0.0, 0.0))
-  guard alt is Some(a)
+  guard alt is Some(a) else { fail("sample returned None") }
   assert_true(a > Altitude::from_repr(-128))
 }
 
@@ -228,7 +228,7 @@ test "terrain mutation on land changes the byte instead of clamping to i8" {
   let coord : Coord = { x: 512, y: 512, }
   let before = lookup_altitude(terrain.at(coord))
   let result = terrain.modify(TerrainMutation::simple(Vec2::zero(), 30.0))
-  guard result is Some(modified)
+  guard result is Some(modified) else { fail("modify returned None") }
   assert_true(modified)
   let after = lookup_altitude(terrain.at(coord))
   // Old i8 clamp collapsed every land pixel to sea level (altitude 0).

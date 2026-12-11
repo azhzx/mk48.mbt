@@ -2,6 +2,9 @@
 // Do not edit by hand; regenerate with `moon run tools/entity_gen.mbtx`.
 
 ///|
+/// Used only by the whitebox tests as a base for scratch EntityData values; the
+/// table below never calls it, so the library build would flag it as unused.
+#warnings("-unused_value")
 fn placeholder_entity_data() -> EntityData {
   {
     kind: Weapon,

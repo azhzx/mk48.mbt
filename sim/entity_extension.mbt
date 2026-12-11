@@ -13,9 +13,9 @@ pub struct EntityExtension {
   /// @com.Ticks of protection remaining, zeroed if showing signs of aggression.
   mut spawn_protection_remaining : @com.Ticks
   /// 1 reload per armament, 0 = reloaded, MAX = limited and consumed.
-  pub mut reloads : Array[@com.Ticks]
+  mut reloads : Array[@com.Ticks]
   /// 1 angle per turret relative to boat.
-  pub mut turrets : Array[@com.Angle]
+  mut turrets : Array[@com.Angle]
 }
 
 ///|

@@ -4,7 +4,7 @@
 
 ///|
 test "super simplex reference values" {
-  let noise = SuperSimplex::new()
+  let noise = @sim.SuperSimplex::new()
   let points = [
     (42700.0, 0.0),
     (42700.03, 0.03),
@@ -26,7 +26,7 @@ test "noise generator output range" {
   // @com.Terrain heights must be in 0..255.
   for x = 0; x < 300; x = x + 7 {
     for y = 0; y < 300; y = y + 7 {
-      let h = noise_generator(x, y)
+      let h = @sim.noise_generator(x, y)
       assert_true(h >= 0 && h <= 255)
     }
   }

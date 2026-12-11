@@ -356,7 +356,7 @@ pub fn Bot::update(
         options.push(t)
       }
     }
-    guard options.length() > 0
+    guard! options.length() > 0
     let idx = rng.gen_range_i32(0, options.length() - 1)
     Act(
       CmdSpawn(SpawnCommand::{

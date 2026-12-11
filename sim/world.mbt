@@ -4,17 +4,17 @@
 ///|
 /// A game world.
 pub struct World {
-  pub arena : Arena
-  pub entities : Entities
+  arena : Arena
+  entities : Entities
   mut terrain : @com.Terrain
-  pub mut radius : Float
-  pub players : PlayerTupleRepo
+  mut radius : Float
+  players : PlayerTupleRepo
   /// Current simulation tick (starts at 0, incremented by update).
-  pub mut tick : Int32
+  mut tick : Int32
   /// Gameplay RNG (deterministic replacement for thread_rng).
-  pub rng : Rng
+  rng : Rng
   /// Kills credited per player id (for leaderboards/stats).
-  pub kills : Map[PlayerId, Int32]
+  kills : Map[PlayerId, Int32]
 }
 
 ///|

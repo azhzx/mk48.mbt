@@ -8,18 +8,18 @@ pub const ENTITY_ID_UNSET : Int32 = 2147483647
 ///|
 /// A game object, such as a boat, weapon, or obstacle.
 pub(all) struct Entity {
-  pub mut transform : @com.Transform
-  pub mut guidance : @com.Guidance
+  mut transform : @com.Transform
+  mut guidance : @com.Guidance
   /// Cannot change without calling change_entity_type.
-  pub mut entity_type : @com.EntityType
-  pub mut altitude : @com.Altitude
+  mut entity_type : @com.EntityType
+  mut altitude : @com.Altitude
   /// Unique id, useful for communicating contacts between client and server.
-  pub mut id : EntityId
+  mut id : EntityId
   /// All boats, aircraft, decoys, weapons, and paid coins have Some.
-  pub player : PlayerTuple?
+  player : PlayerTuple?
   /// When it represents damage, it is <= max_health. Otherwise it is the
   /// remaining lifetime (for entities with finite lifespan).
-  pub mut ticks : @com.Ticks
+  mut ticks : @com.Ticks
 }
 
 ///|
@@ -42,7 +42,7 @@ pub fn Entity::new(
 ///|
 /// Gets the extension of the entity (boats only).
 pub fn Entity::extension(self : Entity) -> EntityExtension {
-  guard self.player is Some(tuple)
+  guard! self.player is Some(tuple)
   tuple.extension
 }
 
@@ -125,10 +125,10 @@ pub fn Entity::change_entity_type(
 ///|
 /// Adds a reference from player to self. Only call on boats.
 pub fn Entity::create_index(self : Entity, i : EntityIndex) -> Unit {
-  guard self.player is Some(tuple)
+  guard! self.player is Some(tuple)
   let player = tuple.player
   // Set status to alive.
-  guard !player.status.is_alive()
+  guard! !player.status.is_alive()
   player.status = Status::new_alive(i)
   // Clear flags when player's boat is spawned.
   player.flags = Flags::default()
@@ -140,8 +140,8 @@ pub fn Entity::create_index(self : Entity, i : EntityIndex) -> Unit {
 ///|
 /// Adjusts player's pointer to self, if applicable. Only call on boats.
 pub fn Entity::set_index(self : Entity, i : EntityIndex) -> Unit {
-  guard self.player is Some(tuple)
-  guard tuple.player.status is Alive(entity_index=old_idx, aim_target=aim)
+  guard! self.player is Some(tuple)
+  guard! tuple.player.status is Alive(entity_index=old_idx, aim_target=aim)
   tuple.player.status = Alive(entity_index=i, aim_target=aim)
   ignore(old_idx)
 }
@@ -156,7 +156,7 @@ pub fn Entity::delete_index(
   let position = self.transform.position
   let visual_range = self.data().sensors.visual.range
 
-  guard self.player is Some(tuple)
+  guard! self.player is Some(tuple)
   let player = tuple.player
   player.status = if player.flags.left_game {
     Spawning

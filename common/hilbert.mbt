@@ -38,24 +38,24 @@ pub fn hilbert_h2xy(h : UInt32) -> (Int32, Int32) {
   let mut shift_factor = order - 3
   for ;; {
     if shift_factor > 0 {
-      let h_in = ((h >> (shift_factor << 1)) & sixty_three).to_int()
-      let r = hilbert_lut_3_rev[state.to_int() | h_in]
+      let h_in = ((h >> (shift_factor << 1)) & sixty_three).reinterpret_as_int()
+      let r = hilbert_lut_3_rev[state.reinterpret_as_int() | h_in]
       // fast_hilbert: state = r & 0b11000000 (the LUT value is u8).
       state = r & 0xC0U
-      let xxx = ((r >> 3) & seven).to_int()
-      let yyy = (r & seven).to_int()
+      let xxx = ((r >> 3) & seven).reinterpret_as_int()
+      let yyy = (r & seven).reinterpret_as_int()
       x_result = x_result | (xxx.reinterpret_as_uint() << shift_factor)
       y_result = y_result | (yyy.reinterpret_as_uint() << shift_factor)
       shift_factor -= 3
     } else {
       shift_factor = -shift_factor
-      let h_in = ((h << (shift_factor << 1)) & sixty_three).to_int()
-      let r = hilbert_lut_3_rev[state.to_int() | h_in]
-      let xxx = ((r >> 3) & seven).to_int()
-      let yyy = (r & seven).to_int()
+      let h_in = ((h << (shift_factor << 1)) & sixty_three).reinterpret_as_int()
+      let r = hilbert_lut_3_rev[state.reinterpret_as_int() | h_in]
+      let xxx = ((r >> 3) & seven).reinterpret_as_int()
+      let yyy = (r & seven).reinterpret_as_int()
       x_result = (xxx.reinterpret_as_uint() >> shift_factor) | x_result
       y_result = (yyy.reinterpret_as_uint() >> shift_factor) | y_result
-      return (x_result.to_int(), y_result.to_int())
+      return (x_result.reinterpret_as_int(), y_result.reinterpret_as_int())
     }
   }
 }

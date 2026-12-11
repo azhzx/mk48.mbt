@@ -4,7 +4,7 @@
 /// Identifies an entity (nonzero, unique, delayed reuse).
 #derive(Eq, Debug, Hash)
 pub(all) struct EntityId {
-  pub id : Int32
+  id : Int32
 }
 
 ///|

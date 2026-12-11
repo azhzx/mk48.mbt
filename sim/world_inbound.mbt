@@ -83,8 +83,8 @@ pub fn World::apply_spawn(
   player.flags.left_game = false
 
   // Set alias.
-  if spawn.player_alias is Some(alias) {
-    player.alias = sanitize_alias(alias)
+  if spawn.player_alias is Some(player_alias) {
+    player.player_alias = sanitize_alias(player_alias)
   }
 
   if !spawn.entity_type.can_spawn_as(player.score, true) {
@@ -187,9 +187,9 @@ pub fn World::apply_spawn(
 }
 
 ///|
-fn sanitize_alias(alias : String) -> String {
+fn sanitize_alias(text : String) -> String {
   // Truncate and trim like PlayerAlias::new_sanitized (simplified).
-  let trimmed = alias.trim().to_owned()
+  let trimmed = text.trim().to_owned()
   if trimmed.length() > 40 {
     trimmed[0:40].to_owned()
   } else {
@@ -210,7 +210,7 @@ pub fn World::apply_control(
   }
 
   match player.status {
-    Alive(entity_index~, aim_target=old_aim) => {
+    Alive(entity_index~, ..) => {
       let entity = self.entities.index(entity_index)
 
       // Movement.

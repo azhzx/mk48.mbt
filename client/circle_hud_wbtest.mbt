@@ -14,7 +14,7 @@ test "circle HUD emits six vertices per segment" {
   let out = StringBuilder()
   let count = push_hud_circle(out, @com.Vec2::zero(), 10.0, 0.25, 0.2, 8)
   assert_eq(count, 48)
-  assert_true(out.to_string().split(",").length() > 0)
+  assert_true(out.to_string().split(",").count() > 0)
 }
 
 ///|

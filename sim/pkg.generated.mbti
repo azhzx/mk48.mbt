@@ -98,8 +98,6 @@ pub struct BotOptions {
   bot_percent : Int32
 }
 
-type Camera
-
 #derive(@debug.Debug)
 pub(all) enum Command {
   CmdControl(Control)
@@ -279,8 +277,6 @@ pub fn Mutation::apply(Self, World, EntityIndex, @common.Ticks, Bool) -> Bool
 pub fn Mutation::on_world_remove(World, EntityIndex, DeathReason) -> Unit
 pub fn Mutation::relative_priority(Self) -> Float
 
-type PendingMutation
-
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct PlayerId {
   id : Int32
@@ -295,11 +291,11 @@ pub struct PlayerTuple {
   extension : EntityExtension
 }
 pub fn PlayerTuple::add_score(Self, Int32) -> Unit
-pub fn PlayerTuple::alias(Self) -> String
 pub fn PlayerTuple::borrow(Self) -> TempPlayer
 pub fn PlayerTuple::extension(Self) -> EntityExtension
 pub fn PlayerTuple::is_alive(Self) -> Bool
 pub fn PlayerTuple::new(TempPlayer) -> Self
+pub fn PlayerTuple::player_alias(Self) -> String
 pub fn PlayerTuple::score(Self) -> Int32
 pub fn PlayerTuple::set_alias(Self, String) -> Unit
 pub fn PlayerTuple::set_score(Self, Int32) -> Unit
@@ -397,7 +393,7 @@ pub fn SuperSimplex::with_seed(UInt32) -> Self
 
 pub struct TempPlayer {
   player_id : PlayerId
-  mut alias : String
+  mut player_alias : String
   rank : RankNumber?
   mut score : Int32
   team_id : Int32?

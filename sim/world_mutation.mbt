@@ -63,7 +63,7 @@ pub fn Mutation::relative_priority(self : Mutation) -> Float {
         0.0
       }
     // The last guidance (highest signal strength) takes effect.
-    Guidance(signal_strength=strength) => -strength
+    Guidance(signal_strength=strength, ..) => -strength
     // Highest damage goes first.
     HitBy(_, _, damage) => damage.to_secs()
     CollidedWithBoat(damage~, ..) => damage.to_secs()
@@ -99,11 +99,8 @@ pub fn Mutation::apply(
         let dead_id = entity.player.unwrap().player.player_id
         self.tally_kill(world, other.player_id)
         other.score += @com.kill_score(e_score, other.score)
-        let alias = other.alias
-        world.remove(
-          index,
-          Weapon(killer_alias=alias, weapon_type~, killer_score~),
-        )
+        let killer_alias = other.player_alias
+        world.remove(index, Weapon(killer_alias~, weapon_type~, killer_score~))
         ignore(dead_id)
         return true
       }
@@ -119,13 +116,13 @@ pub fn Mutation::apply(
           entity.player.unwrap().player.score,
           e_score,
         )
-        let alias = other.alias
+        let killer_alias = other.player_alias
         world.remove(
           index,
           if ram {
-            Ram(killer_alias=alias, killer_score~)
+            Ram(killer_alias~, killer_score~)
           } else {
-            Boat(killer_alias=alias, killer_score~)
+            Boat(killer_alias~, killer_score~)
           },
         )
         return true
@@ -239,6 +236,7 @@ fn Mutation::tally_kill(
   world : World,
   killer_id : PlayerId,
 ) -> Unit {
+  ignore(self)
   world.kills[killer_id] = world.kills.get(killer_id).unwrap_or(0) + 1
 }
 

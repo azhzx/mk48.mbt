@@ -155,7 +155,7 @@ fn Entities::get_sector(self : Entities, sector_id : SectorId) -> Sector {
 
 ///|
 pub fn Entities::add_internal(self : Entities, entity : Entity) -> Unit {
-  guard entity.id.id != ENTITY_ID_UNSET
+  guard! entity.id.id != ENTITY_ID_UNSET
   let sector_id = sector_id_from_position(entity.transform.position)
   let sector = self.get_sector(sector_id)
   if entity.is_boat() {

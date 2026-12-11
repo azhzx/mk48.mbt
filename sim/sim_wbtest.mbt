@@ -25,7 +25,7 @@ test "player can spawn, drive, and gain score" {
   assert_true(err is None)
   // Player is alive with a boat.
   let boat = get_player_boat(world, player_id)
-  guard boat is Some(entity)
+  guard boat is Some(entity) else { fail("no boat after spawn") }
   assert_true(entity.is_boat())
   assert_true(entity.entity_type is @com.EntityType::G5)
   let initial_x = entity.transform.position.x
@@ -49,7 +49,7 @@ test "player can spawn, drive, and gain score" {
   }
   // Boat has moved east and reached cruise speed.
   let boat2 = get_player_boat(world, player_id)
-  guard boat2 is Some(e2)
+  guard boat2 is Some(e2) else { fail("boat disappeared") }
   assert_true(e2.transform.position.x > initial_x + 100.0)
   assert_true(e2.transform.velocity.to_mps() > 5.0)
 }

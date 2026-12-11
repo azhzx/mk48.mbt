@@ -7,6 +7,9 @@ moon test -p azhzx/mk48/sim     # 97 tests
 moon test -p azhzx/mk48/client  # 202 tests
 ```
 
+`./build.sh` runs the same suite behind `moon check --deny-warn`, so a new warning fails the
+build before any test runs; the tree currently reports zero warnings.
+
 All suites are deterministic: any randomness is seeded (`Rng::new(seed)`) and the terrain is
 either generated from a fixed generator (`Terrain::with_generator`) or the real noise with a
 fixed seed.

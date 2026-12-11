@@ -5,8 +5,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-echo "==> moon check"
-moon check
+echo "==> moon check --deny-warn"
+moon check --deny-warn
 
 echo "==> moon test"
 moon test

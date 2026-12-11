@@ -29,7 +29,7 @@ fn minimum_scan_radius(entity : Entity, delta_seconds : Float) -> Float {
 
 ///|
 /// Sorted mutation entry.
-struct PendingMutation {
+priv struct PendingMutation {
   index : EntityIndex
   mutation : Mutation
 }

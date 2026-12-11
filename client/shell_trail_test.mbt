@@ -1,6 +1,6 @@
 ///|
 test "shell trail store updates one segment per entity instead of appending forever" {
-  let store = ShellTrailStore::new()
+  let store = @client.ShellTrailStore::new()
   let id : @sim.EntityId = { id: 7, }
   store.update(
     id,
@@ -28,7 +28,7 @@ test "shell trail store updates one segment per entity instead of appending fore
 
 ///|
 test "shell trail update preserves original start point while advancing end" {
-  let store = ShellTrailStore::new()
+  let store = @client.ShellTrailStore::new()
   let id : @sim.EntityId = { id: 12, }
   store.update(
     id,
@@ -57,7 +57,7 @@ test "shell trail update preserves original start point while advancing end" {
 
 ///|
 test "shell trail render pass transfers trails for entities absent from contacts" {
-  let store = ShellTrailStore::new()
+  let store = @client.ShellTrailStore::new()
   let id : @sim.EntityId = { id: 1, }
   store.update(id, @com.Vec2::zero(), @com.Vec2::new(1.0, 0.0), 0.0, 0.1, 2.0)
   store.begin_render(0.2)
@@ -70,7 +70,7 @@ test "shell trail render pass transfers trails for entities absent from contacts
 
 ///|
 test "shell trail absent from contacts transfers to unowned list once" {
-  let store = ShellTrailStore::new()
+  let store = @client.ShellTrailStore::new()
   let id : @sim.EntityId = { id: 3, }
   store.update(id, @com.Vec2::zero(), @com.Vec2::new(1.0, 0.0), 0.0, 0.1, 2.0)
   store.begin_render(0.2)

@@ -86,13 +86,6 @@ pub fn BackgroundRenderer::new(
     ok: false,
   }
   let vs = background_compiles(gl, 35633, background_vert_source())
-  let frag_mode = if debug_flag("bgprobe3") {
-    "probe"
-  } else if debug_flag("bgdebug") {
-    "debug"
-  } else {
-    "normal"
-  }
   let frag = if debug_flag("bgprobe3") {
     background_shadow_probe_frag_source()
   } else if debug_flag("bgdebug") {
