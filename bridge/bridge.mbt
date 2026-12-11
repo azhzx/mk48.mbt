@@ -3,6 +3,7 @@
 // client can drive the MoonBit simulation instead of a JS copy of it.
 
 ///|
+#export_name("probe")
 pub fn probe() -> String {
   let world = @sim.World::with_terrain(5000.0, 42UL, @com.Terrain::new())
   let pid = @sim.PlayerId::human(1)

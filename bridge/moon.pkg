@@ -5,6 +5,4 @@ import {
   "azhzx/mk48/sim",
 }
 
-options(
-  link: { "js": { "exports": [ "probe" ], "format": "esm" } },
-)
+pkgtype(kind: "foreign_library")
